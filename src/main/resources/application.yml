@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: yalla
+  datasource:
+    # Local-only defaults; Docker Compose overrides these with environment variables.
+    url: ${YALLA_DB_URL:jdbc:postgresql://localhost:5432/yalla}
+    username: ${YALLA_DB_USER:yalla}
+    password: ${YALLA_DB_PASSWORD:yalla}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # Show the db component so the health check proves Postgres is reachable.
+      show-components: always

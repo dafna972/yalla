@@ -1,0 +1,38 @@
+# Local Stage 1 stack: the app and Postgres. Synthetic data only.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: yalla
+      POSTGRES_USER: yalla
+      POSTGRES_PASSWORD: yalla
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yalla -d yalla"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      YALLA_DB_URL: jdbc:postgresql://postgres:5432/yalla
+      YALLA_DB_USER: yalla
+      YALLA_DB_PASSWORD: yalla
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  pgdata:
