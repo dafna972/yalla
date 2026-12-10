@@ -1,7 +1,7 @@
 # Yalla
 
-<!-- Replace OWNER/REPO once the GitHub repository exists. -->
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+<!-- Replace dafna972/yalla once the GitHub repository exists. -->
+[![CI](https://github.com/dafna972/yalla/actions/workflows/ci.yml/badge.svg)](https://github.com/dafna972/yalla/actions/workflows/ci.yml)
 
 A family AI assistant, built as a modular monolith with Java 21, Spring Boot, and Postgres. This is the Stage 1 local proof of concept: everything runs on Docker Compose against simulated integrations and synthetic data only.
 
