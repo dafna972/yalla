@@ -36,6 +36,33 @@ flowchart LR
 | Side-effect execution | `outbox` | Built |
 | Background work and retries | `queue` | Built |
 
+## Roadmap
+
+Stage 1 is a local proof of concept against simulators. Stage 2 moves to a minimal AWS setup only after Stage 1's gates pass.
+
+```mermaid
+flowchart TB
+    subgraph S1["Stage 1: local proof of concept (Docker Compose, simulators, synthetic data)"]
+        direction LR
+        M1["1. Skeleton<br/>Spring Boot, Postgres, CI"]:::done
+        M2["2. Job queue and outbox<br/>crash recovery"]:::done
+        M3["3. Gmail and Calendar channels<br/>sender check, simulators"]:::done
+        M4["4. Extraction and<br/>permission engine"]:::done
+        M5["5. Prompt-injection<br/>test suite"]:::next
+        M6["6. Approval lifecycle<br/>emergency stop"]:::planned
+        M7["7. Hebrew eval harness<br/>CI regression gate"]:::planned
+        M8["8. End-to-end demo"]:::planned
+        M1 --> M2 --> M3 --> M4 --> M5 --> M6 --> M7 --> M8
+    end
+    S1 --> Gates{"Stage 1 gates<br/>dates ≥ 95% correct<br/>zero duplicate side effects<br/>zero successful injections<br/>LLM cost within budget<br/>interface trial passes"}
+    Gates --> S2["Stage 2: minimal cloud<br/>Fargate, RDS, S3, Secrets Manager, KMS<br/>real Gmail and Calendar"]:::planned
+    classDef done fill:#d4edda,stroke:#2e7d32
+    classDef next fill:#fff3cd,stroke:#b8860b
+    classDef planned stroke-dasharray: 5 5
+```
+
+Green: done. Yellow: next. Dashed: planned.
+
 ## Job queue (`queue`)
 
 Jobs live in the `job` table and are claimed with `FOR UPDATE SKIP LOCKED`. A claim is a **lease** (`locked_until`), so a crashed worker's job is picked up again once the lease expires. The attempt number works as a **fencing token**: only the current attempt can complete or fail the job.
