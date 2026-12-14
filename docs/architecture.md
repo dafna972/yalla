@@ -14,7 +14,7 @@ The target pipeline (Stage 1 milestones fill it in step by step). Dashed boxes a
 flowchart LR
     Adults([Adults]) -->|email| Gmail[(Yalla's Gmail)]
     Gmail --> Channel["Channels<br/>sender check"]
-    Channel --> Extract["Extraction"]:::planned
+    Channel --> Extract["Extraction"]
     Extract --> Policy["Permission engine"]
     Policy -->|approval needed| Approval["Approval flow"]:::planned
     Policy -->|autonomous| Outbox
