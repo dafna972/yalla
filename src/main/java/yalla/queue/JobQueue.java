@@ -9,20 +9,30 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class JobQueue {
 
-    private final JdbcClient jdbc;
+    public static final int DEFAULT_MAX_ATTEMPTS = 5;
 
-    public JobQueue(JdbcClient jdbc) {
+    private final JdbcClient jdbc;
+    private final Backoff backoff;
+
+    public JobQueue(JdbcClient jdbc, Backoff backoff) {
         this.jdbc = jdbc;
+        this.backoff = backoff;
     }
 
     public long enqueue(String type, String payloadJson) {
+        return enqueue(type, payloadJson, DEFAULT_MAX_ATTEMPTS);
+    }
+
+    /** {@code maxAttempts} counts every claim, including ones whose worker crashed. */
+    public long enqueue(String type, String payloadJson, int maxAttempts) {
         return jdbc.sql("""
-                        insert into job (type, payload)
-                        values (:type, cast(:payload as jsonb))
+                        insert into job (type, payload, max_attempts)
+                        values (:type, cast(:payload as jsonb), :maxAttempts)
                         returning id
                         """)
                 .param("type", type)
                 .param("payload", payloadJson)
+                .param("maxAttempts", maxAttempts)
                 .query(Long.class)
                 .single();
     }
@@ -33,6 +43,7 @@ public class JobQueue {
      * job instead of waiting on the same row.
      */
     public Optional<Job> claimNext(Duration lease) {
+        buryJobsWhoseLastAttemptCrashed();
         return jdbc.sql("""
                         update job
                            set status = 'RUNNING',
@@ -41,7 +52,8 @@ public class JobQueue {
                          where id = (
                                select id from job
                                 where (status = 'QUEUED' and run_at <= now())
-                                   or (status = 'RUNNING' and locked_until <= now())
+                                   or (status = 'RUNNING' and locked_until <= now()
+                                       and attempts < max_attempts)
                                 order by run_at
                                 limit 1
                                 for update skip locked)
@@ -53,6 +65,22 @@ public class JobQueue {
                 .optional();
     }
 
+    /**
+     * A worker that crashes never calls {@link #fail}, so attempts used up by crashes
+     * are caught here. Without this, a job that crashes its worker every time (a
+     * "poison pill") would be claimed again forever.
+     */
+    private void buryJobsWhoseLastAttemptCrashed() {
+        jdbc.sql("""
+                        update job
+                           set status = 'DEAD', locked_until = null,
+                               last_error = 'lease expired on the last attempt'
+                         where status = 'RUNNING' and locked_until <= now()
+                           and attempts >= max_attempts
+                        """)
+                .update();
+    }
+
     /** Marks the job done, unless its lease expired and another worker re-claimed it. */
     public boolean complete(Job job) {
         int updated = jdbc.sql("""
@@ -60,6 +88,30 @@ public class JobQueue {
                            set status = 'DONE', locked_until = null
                          where id = :id and status = 'RUNNING' and attempts = :attempt
                         """)
+                .param("id", job.id())
+                .param("attempt", job.attempt())
+                .update();
+        return updated == 1;
+    }
+
+    /**
+     * Records a failed attempt. The job is queued again after a backoff, or becomes
+     * DEAD if this was its last attempt. Like {@link #complete}, it does nothing if
+     * another worker has re-claimed the job.
+     */
+    public boolean fail(Job job, String error) {
+        int updated = jdbc.sql("""
+                        update job
+                           set status = case when attempts < max_attempts then 'QUEUED' else 'DEAD' end,
+                               run_at = case when attempts < max_attempts
+                                             then now() + make_interval(secs => :delaySeconds)
+                                             else run_at end,
+                               locked_until = null,
+                               last_error = :error
+                         where id = :id and status = 'RUNNING' and attempts = :attempt
+                        """)
+                .param("delaySeconds", backoff.delayAfter(job.attempt()).toMillis() / 1000.0)
+                .param("error", error)
                 .param("id", job.id())
                 .param("attempt", job.attempt())
                 .update();

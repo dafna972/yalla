@@ -95,4 +95,69 @@ class JobQueueTest {
         assertThat(queue.complete(current)).isTrue();
         assertThat(queue.claimNext(LEASE)).isEmpty();
     }
+
+    @Test
+    void failedJobIsRetriedOnlyAfterItsBackoff() {
+        JobQueue queue = withBackoff(Duration.ofMinutes(1));
+        long id = queue.enqueue("send-reminder", "{}", 3);
+        Job first = queue.claimNext(LEASE).orElseThrow();
+
+        assertThat(queue.fail(first, "provider unavailable")).isTrue();
+        assertThat(status(id)).isEqualTo("QUEUED");
+        assertThat(queue.claimNext(LEASE)).isEmpty(); // still backing off
+
+        fastForwardPastBackoff(id);
+        Job retry = queue.claimNext(LEASE).orElseThrow();
+        assertThat(retry.attempt()).isEqualTo(2);
+    }
+
+    @Test
+    void jobIsDeadAfterItsLastFailedAttempt() {
+        JobQueue queue = withBackoff(Duration.ZERO);
+        long id = queue.enqueue("send-reminder", "{}", 2);
+
+        queue.fail(queue.claimNext(LEASE).orElseThrow(), "provider unavailable");
+        queue.fail(queue.claimNext(LEASE).orElseThrow(), "provider unavailable again");
+
+        assertThat(status(id)).isEqualTo("DEAD");
+        assertThat(lastError(id)).isEqualTo("provider unavailable again");
+        assertThat(queue.claimNext(LEASE)).isEmpty();
+    }
+
+    @Test
+    void jobThatCrashesItsWorkerOnTheLastAttemptIsDead() {
+        long id = queue.enqueue("send-reminder", "{}", 1);
+        queue.claimNext(Duration.ZERO).orElseThrow(); // the worker "crashes" on attempt 1 of 1
+
+        assertThat(queue.claimNext(LEASE)).isEmpty();
+        assertThat(status(id)).isEqualTo("DEAD");
+        assertThat(lastError(id)).isEqualTo("lease expired on the last attempt");
+    }
+
+    @Test
+    void workerWhoseLeaseExpiredCannotFailTheJob() {
+        long id = queue.enqueue("send-reminder", "{}");
+        Job stale = queue.claimNext(Duration.ZERO).orElseThrow();
+        queue.claimNext(LEASE).orElseThrow();
+
+        assertThat(queue.fail(stale, "too late")).isFalse();
+        assertThat(status(id)).isEqualTo("RUNNING");
+    }
+
+    private JobQueue withBackoff(Duration delay) {
+        return new JobQueue(jdbc, new Backoff(delay, delay, () -> 1.0));
+    }
+
+    /** Moves run_at to now, as if the backoff had passed, so the test doesn't have to wait. */
+    private void fastForwardPastBackoff(long id) {
+        jdbc.sql("update job set run_at = now() where id = :id").param("id", id).update();
+    }
+
+    private String status(long id) {
+        return jdbc.sql("select status from job where id = :id").param("id", id).query(String.class).single();
+    }
+
+    private String lastError(long id) {
+        return jdbc.sql("select last_error from job where id = :id").param("id", id).query(String.class).single();
+    }
 }
