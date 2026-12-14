@@ -8,14 +8,23 @@ Yalla has its own Gmail mailbox and a shared Family calendar. The adults email Y
 
 ## Flow
 
-The target pipeline (Stage 1 milestones fill it in step by step):
+The target pipeline (Stage 1 milestones fill it in step by step). Dashed boxes are planned:
 
-```
-Gmail inbox ──► channel (sender check) ──► extraction ──► planner
-                                                            │
-                                                proposed action
-                                                            ▼
-            Gmail / Calendar ◄── outbox ◄── approval ◄── policy (permission engine)
+```mermaid
+flowchart LR
+    Adults([Adults]) -->|email| Gmail[(Yalla's Gmail)]
+    Gmail --> Channel["Channels<br/>sender check"]
+    Channel --> Extract["Extraction"]:::planned
+    Extract --> Policy["Permission engine"]
+    Policy -->|approval needed| Approval["Approval flow"]:::planned
+    Policy -->|autonomous| Outbox
+    Approval --> Outbox["Outbox<br/>exactly-once sends"]
+    Outbox --> Gmail
+    Outbox --> Cal[(Family calendar)]
+    Queue["Job queue<br/>retries, dead jobs"] -.runs.-> Outbox
+    Queue -.- PG[(Postgres)]
+    Outbox -.- PG
+    classDef planned stroke-dasharray: 5 5
 ```
 
 | Stage | Package | Status |
