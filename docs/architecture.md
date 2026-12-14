@@ -1,0 +1,68 @@
+# Architecture
+
+Yalla is a **modular monolith**: one deployable Spring Boot app, split into packages with narrow interfaces between them, backed by one Postgres database. At family scale, separate services would add operational cost without any benefit.
+
+## Interface
+
+Yalla has its own Gmail mailbox and a shared Family calendar. The adults email Yalla (or forward mail to it), and Yalla replies by email and writes to the shared calendar. Approvals are email replies in the request's thread.
+
+## Flow
+
+The target pipeline (Stage 1 milestones fill it in step by step):
+
+```
+Gmail inbox ──► channel (sender check) ──► extraction ──► planner
+                                                            │
+                                                proposed action
+                                                            ▼
+            Gmail / Calendar ◄── outbox ◄── approval ◄── policy (permission engine)
+```
+
+| Stage | Package | Status |
+| --- | --- | --- |
+| Ingest and sender authentication | `channel` | Built, against simulators |
+| Extraction (schema-validated, no tools) | not yet | Planned |
+| Permission engine | `policy` | Built |
+| Approval lifecycle | not yet | Planned |
+| Side-effect execution | `outbox` | Built |
+| Background work and retries | `queue` | Built |
+
+## Job queue (`queue`)
+
+Jobs live in the `job` table and are claimed with `FOR UPDATE SKIP LOCKED`. A claim is a **lease** (`locked_until`), so a crashed worker's job is picked up again once the lease expires. The attempt number works as a **fencing token**: only the current attempt can complete or fail the job.
+
+```
+QUEUED ──claim──► RUNNING ──complete──► DONE
+   ▲                 │
+   └──fail (attempts left, after backoff)
+                     │
+                     └──fail on last attempt, or lease expired on last attempt──► DEAD
+```
+
+## Outbox (`outbox`)
+
+Every external side effect is an `outbox_action` row. `DISPATCHING` is committed **before** the provider call, so a crash mid-call leaves a trace. Every action has a stable idempotency key (`yalla-action-<id>`) that recovery uses to ask the provider whether the action already happened.
+
+```
+APPROVED ──► DISPATCHING ──provider OK──────► SENT
+   ▲              │      ──provider refused─► FAILED
+   │              └──timeout, crash, stale──► UNKNOWN
+   │                                            │
+   └───── recovery: provider says not found ────┤
+                     provider says found ───────► SENT
+                     provider can't tell ───────► stays UNKNOWN (an adult decides)
+```
+
+The queue gives at-least-once execution; the outbox makes each side effect happen at most once. Together, a side effect happens once.
+
+## Channels (`channel`)
+
+`InboundMessage` is channel-neutral, so nothing after ingest depends on Gmail's format. `GmailApi` and `CalendarApi` are the only calls to Google. Simulators implement them in Stage 1, and real clients replace them in Stage 2. Inbound mail is accepted only from allowlisted senders with an aligned DKIM pass. Rejected mail is logged and never reaches the LLM.
+
+## Permission engine (`policy`)
+
+`PermissionEngine.decide(ProposedAction)` returns `AUTONOMOUS`, `APPROVAL` or `PROHIBITED` from five attributes: action type, recipient class, sensitivity, provenance and reversibility. Financial actions are prohibited in code. The rest are decided by an ordered, versioned rule list (`V1Rules`), and anything no rule covers needs approval.
+
+## Decisions
+
+The reasoning behind each choice is in [`decisions/`](decisions/README.md).

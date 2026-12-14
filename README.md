@@ -29,3 +29,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
 
 - **Build and test:** `./mvnw verify`
 - **Docker Compose smoke test:** brings up the full stack, waits for both health checks, and confirms that the health endpoint reports the database as UP
+
+## Docs
+
+- [`docs/architecture.md`](docs/architecture.md): modules, data flow and state machines
+- [`docs/decisions/`](docs/decisions/README.md): one record per design decision
+- [`CLAUDE.md`](CLAUDE.md): code map, commands and conventions for contributors and coding agents

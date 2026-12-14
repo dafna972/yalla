@@ -1,0 +1,27 @@
+# Architecture decision records
+
+One file per decision: the context, what was decided, and what it costs. Records are not edited once accepted. If a decision changes, add a new record that supersedes the old one, and mark the old one's status.
+
+| # | Decision | Milestone |
+| --- | --- | --- |
+| [0001](0001-container-build-and-ci.md) | Multi-stage Docker build, non-root user, two CI jobs | 1 |
+| [0002](0002-flyway-migrations.md) | Schema changes are immutable Flyway migrations | 2 |
+| [0003](0003-real-postgres-in-tests.md) | Tests run against real Postgres with Testcontainers | 1 |
+| [0004](0004-outbox-for-side-effects.md) | Every external side effect goes through an outbox | 2 |
+| [0005](0005-postgres-job-queue-with-leases.md) | Job queue in Postgres with leased claims and fencing | 2 |
+| [0006](0006-retries-backoff-and-dead-jobs.md) | Retries with full-jitter backoff, and a DEAD status | 2 |
+| [0007](0007-provider-interfaces-and-simulators.md) | Google behind small interfaces, tested with simulators | 3 |
+| [0008](0008-inbound-sender-authentication.md) | Trust inbound mail only with an aligned DKIM pass | 3 |
+| [0009](0009-deterministic-permission-engine.md) | A deterministic permission engine decides every action | 4 |
+
+Template for a new record:
+
+```markdown
+# NNNN. Title
+
+Status: Accepted (Milestone N)
+
+## Context
+## Decision
+## Consequences
+```
