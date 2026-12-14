@@ -38,7 +38,7 @@ flowchart LR
 
 ## Roadmap
 
-Stage 1 is a local proof of concept against simulators. Stage 2 moves to a minimal AWS setup only after Stage 1's gates pass.
+Stage 1 is a local proof of concept against simulators. Stage 2 moves to a minimal AWS setup only after Stage 1's gates pass. The interface trial runs alongside the milestones: it needs a test Google account, not Yalla's code.
 
 ```mermaid
 flowchart TB
@@ -54,6 +54,8 @@ flowchart TB
         M8["8. End-to-end demo"]:::planned
         M1 --> M2 --> M3 --> M4 --> M5 --> M6 --> M7 --> M8
     end
+    Trial["Interface trial, in parallel<br/>test Google account and test calendar<br/>one week of daily use, forwarding, notifications"]:::next
+    Trial --> Gates
     S1 --> Gates{"Stage 1 gates<br/>dates ≥ 95% correct<br/>zero duplicate side effects<br/>zero successful injections<br/>LLM cost within budget<br/>interface trial passes"}
     Gates --> S2["Stage 2: minimal cloud<br/>Fargate, RDS, S3, Secrets Manager, KMS<br/>real Gmail and Calendar"]:::planned
     classDef done fill:#d4edda,stroke:#2e7d32
