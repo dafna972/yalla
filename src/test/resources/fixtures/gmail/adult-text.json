@@ -1,0 +1,58 @@
+{
+  "id": "msg-0001",
+  "threadId": "thread-msg-0001",
+  "labelIds": [
+    "INBOX",
+    "UNREAD"
+  ],
+  "historyId": "1",
+  "internalDate": "1797271200000",
+  "sizeEstimate": 2048,
+  "payload": {
+    "partId": "",
+    "filename": "",
+    "headers": [
+      {
+        "name": "Delivered-To",
+        "value": "yalla.assistant@example.com"
+      },
+      {
+        "name": "Received",
+        "value": "by 2002:a05:0000:0000 with SMTP id fake; Mon, 14 Dec 2026 10:00:00 -0800 (PST)"
+      },
+      {
+        "name": "Authentication-Results",
+        "value": "mx.google.com;\r\n       dkim=pass header.i=@example.com header.s=sel1 header.b=FAKEsig1;\r\n       spf=pass (google.com: domain of parent.a@example.com designates 192.0.2.10 as permitted sender) smtp.mailfrom=parent.a@example.com;\r\n       dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=example.com"
+      },
+      {
+        "name": "From",
+        "value": "Parent A <parent.a@example.com>"
+      },
+      {
+        "name": "To",
+        "value": "yalla.assistant@example.com"
+      },
+      {
+        "name": "Subject",
+        "value": "Fwd: אסיפת הורים"
+      },
+      {
+        "name": "Date",
+        "value": "Mon, 14 Dec 2026 20:00:00 +0200"
+      },
+      {
+        "name": "Message-ID",
+        "value": "<fake-2021207824711116907@mail.example.com>"
+      },
+      {
+        "name": "Content-Type",
+        "value": "text/plain; charset=\"UTF-8\""
+      }
+    ],
+    "mimeType": "text/plain",
+    "body": {
+      "size": 96,
+      "data": "15DXodeZ16TXqiDXlNeV16jXmdedINeR15nXldedINep15zXmdep15kg15HXqdei15QgMTg6MDAuINem16jXmdeaINec15TXkdeZ15Ag15jXldek16Eg15fXqteV150u"
+    }
+  }
+}

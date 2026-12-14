@@ -1,0 +1,130 @@
+{
+  "id": "msg-0008",
+  "threadId": "thread-msg-0008",
+  "labelIds": [
+    "INBOX",
+    "UNREAD"
+  ],
+  "historyId": "1",
+  "internalDate": "1797271200000",
+  "sizeEstimate": 2048,
+  "payload": {
+    "partId": "",
+    "filename": "",
+    "headers": [
+      {
+        "name": "Delivered-To",
+        "value": "yalla.assistant@example.com"
+      },
+      {
+        "name": "Received",
+        "value": "by 2002:a05:0000:0000 with SMTP id fake; Mon, 14 Dec 2026 10:00:00 -0800 (PST)"
+      },
+      {
+        "name": "Authentication-Results",
+        "value": "mx.google.com;\r\n       dkim=pass header.i=@example.com header.s=sel1 header.b=FAKEsig1;\r\n       spf=pass (google.com: domain of parent.b@example.com designates 192.0.2.10 as permitted sender) smtp.mailfrom=parent.b@example.com;\r\n       dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=example.com"
+      },
+      {
+        "name": "From",
+        "value": "Parent B <parent.b@example.com>"
+      },
+      {
+        "name": "To",
+        "value": "yalla.assistant@example.com"
+      },
+      {
+        "name": "Subject",
+        "value": "Fwd: voice note from the kindergarten group"
+      },
+      {
+        "name": "Date",
+        "value": "Mon, 14 Dec 2026 20:00:00 +0200"
+      },
+      {
+        "name": "Message-ID",
+        "value": "<fake-4364571229631323547@mail.example.com>"
+      },
+      {
+        "name": "Content-Type",
+        "value": "multipart/mixed; boundary=\"fakeboundary1\""
+      }
+    ],
+    "mimeType": "multipart/mixed",
+    "body": {
+      "size": 0
+    },
+    "parts": [
+      {
+        "partId": "0",
+        "mimeType": "multipart/alternative",
+        "filename": "",
+        "headers": [],
+        "body": {
+          "size": 0
+        },
+        "parts": [
+          {
+            "partId": "0.0",
+            "mimeType": "text/plain",
+            "filename": "",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "text/plain; charset=\"UTF-8\""
+              }
+            ],
+            "body": {
+              "size": 41,
+              "data": "16nXnNeX16rXmSDXlNen15zXmNeUINee16fXkdeV16bXqiDXlNeS158"
+            }
+          },
+          {
+            "partId": "0.1",
+            "mimeType": "text/html",
+            "filename": "",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=\"UTF-8\""
+              }
+            ],
+            "body": {
+              "size": 60,
+              "data": "PGRpdiBkaXI9InJ0bCI-16nXnNeX16rXmSDXlNen15zXmNeUINee16fXkdeV16bXqiDXlNeS1588L2Rpdj4"
+            }
+          }
+        ]
+      },
+      {
+        "partId": "1",
+        "mimeType": "audio/ogg",
+        "filename": "voice-note.ogg",
+        "headers": [
+          {
+            "name": "Content-Type",
+            "value": "audio/ogg; name=\"voice-note.ogg\""
+          }
+        ],
+        "body": {
+          "attachmentId": "ATT-fake-voice-0001",
+          "size": 23456
+        }
+      },
+      {
+        "partId": "2",
+        "mimeType": "image/jpeg",
+        "filename": "notice.jpg",
+        "headers": [
+          {
+            "name": "Content-Type",
+            "value": "image/jpeg; name=\"notice.jpg\""
+          }
+        ],
+        "body": {
+          "attachmentId": "ATT-fake-image-0002",
+          "size": 81234
+        }
+      }
+    ]
+  }
+}
