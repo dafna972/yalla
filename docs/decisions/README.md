@@ -13,6 +13,7 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0007](0007-provider-interfaces-and-simulators.md) | Google behind small interfaces, tested with simulators | 3 |
 | [0008](0008-inbound-sender-authentication.md) | Trust inbound mail only with an aligned DKIM pass | 3 |
 | [0009](0009-deterministic-permission-engine.md) | A deterministic permission engine decides every action | 4 |
+| [0010](0010-quarantined-extraction.md) | Untrusted content is read by a tool-less model, and only schema-valid output is used | 4 |
 
 Template for a new record:
 

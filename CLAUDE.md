@@ -30,6 +30,7 @@ All code is under `src/main/java/yalla/`, one package per module. Each package h
 | `queue` | Postgres job queue: leased claims, retries with backoff, dead jobs | `JobQueue`, `Job`, `Backoff`, `QueueConfig` |
 | `outbox` | Runs every external side effect exactly once, with crash recovery | `OutboxStore`, `Dispatcher`, `Channel`, `OutboxAction` |
 | `channel` | Gmail and Calendar adapters, sender authentication, simulators | `InboundMessage`, `gmail/GmailChannel`, `gmail/SenderCheck`, `calendar/CalendarChannel` |
+| `extract` | Quarantined reader: the model reads untrusted content with no tools, and only schema-valid output is used | `QuarantinedReader`, `ExtractionParser`, `Extraction`, `UntrustedText` |
 | `policy` | Deterministic permission engine: autonomous, approval or prohibited | `PermissionEngine`, `V1Rules`, `Rule`, `ProposedAction` |
 
 Other places:

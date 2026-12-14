@@ -30,7 +30,7 @@ flowchart LR
 | Stage | Package | Status |
 | --- | --- | --- |
 | Ingest and sender authentication | `channel` | Built, against simulators |
-| Extraction (schema-validated, no tools) | not yet | Planned |
+| Extraction (schema-validated, no tools) | `extract` | Built, against a fake model |
 | Permission engine | `policy` | Built |
 | Approval lifecycle | not yet | Planned |
 | Side-effect execution | `outbox` | Built |
@@ -67,6 +67,10 @@ The queue gives at-least-once execution; the outbox makes each side effect happe
 ## Channels (`channel`)
 
 `InboundMessage` is channel-neutral, so nothing after ingest depends on Gmail's format. `GmailApi` and `CalendarApi` are the only calls to Google. Simulators implement them in Stage 1, and real clients replace them in Stage 2. Inbound mail is accepted only from allowlisted senders with an aligned DKIM pass. Rejected mail is logged and never reaches the LLM.
+
+## Quarantined extraction (`extract`)
+
+`QuarantinedReader` sends a message's subject and text to the model as quoted, untrusted data, through `ExtractionModel`: text in, text out, with no way to pass tools. `ExtractionParser` accepts only output that matches the schema (facts, events, tasks, candidate actions), with length and count limits, and every item must quote the message word for word. One error rejects the whole output. Free text stays `UntrustedText`, and provenance is set by code to external content, never by the model. A candidate action is only a suggestion: the permission engine decides.
 
 ## Permission engine (`policy`)
 
