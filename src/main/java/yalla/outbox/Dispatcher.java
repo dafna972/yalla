@@ -30,6 +30,10 @@ public class Dispatcher {
      * because another dispatcher took it first.
      */
     public boolean dispatch(long actionId) {
+        // The emergency stop: nothing new leaves while paused. Actions already DISPATCHING finish.
+        if (store.isPaused()) {
+            return false;
+        }
         var claimed = store.startDispatch(actionId);
         if (claimed.isEmpty()) {
             return false;

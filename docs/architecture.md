@@ -49,8 +49,8 @@ flowchart TB
         M3["3. Gmail and Calendar channels<br/>sender check, simulators"]:::done
         M4["4. Extraction and<br/>permission engine"]:::done
         M5["5. Prompt-injection<br/>test suite"]:::done
-        M6["6. Approval lifecycle<br/>emergency stop"]:::next
-        M7["7. Hebrew eval harness<br/>CI regression gate"]:::planned
+        M6["6. Approval lifecycle<br/>emergency stop"]:::done
+        M7["7. Hebrew eval harness<br/>CI regression gate"]:::next
         M8["8. End-to-end demo"]:::planned
         M1 --> M2 --> M3 --> M4 --> M5 --> M6 --> M7 --> M8
     end

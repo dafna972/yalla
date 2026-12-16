@@ -2,7 +2,9 @@ package yalla.outbox;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -23,15 +25,40 @@ public class OutboxStore {
     }
 
     public long addApproved(String channel, String payloadJson) {
+        return addApproved(channel, payloadJson, Instant.now());
+    }
+
+    /** Adds an action that needs no approval (autonomous). {@code now} is when it was approved. */
+    public long addApproved(String channel, String payloadJson, Instant now) {
         return jdbc.sql("""
-                        insert into outbox_action (channel, payload)
-                        values (:channel, cast(:payload as jsonb))
+                        insert into outbox_action (channel, payload, approved_at)
+                        values (:channel, cast(:payload as jsonb), :now)
                         returning id
                         """)
                 .param("channel", channel)
                 .param("payload", payloadJson)
+                .param("now", Timestamp.from(now))
                 .query(Long.class)
                 .single();
+    }
+
+    /** The emergency stop. While paused, nothing is dispatched (spec §7). */
+    public boolean isPaused() {
+        return jdbc.sql("select paused from family_control where id = 1")
+                .query(Boolean.class)
+                .single();
+    }
+
+    public void setPaused(boolean paused, String changedBy, Instant now) {
+        jdbc.sql("""
+                        update family_control
+                           set paused = :paused, changed_by = :by, changed_at = :now
+                         where id = 1
+                        """)
+                .param("paused", paused)
+                .param("by", changedBy)
+                .param("now", Timestamp.from(now))
+                .update();
     }
 
     /**

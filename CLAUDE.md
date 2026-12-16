@@ -32,6 +32,7 @@ All code is under `src/main/java/yalla/`, one package per module. Each package h
 | `channel` | Gmail and Calendar adapters, sender authentication, simulators | `InboundMessage`, `gmail/GmailChannel`, `gmail/SenderCheck`, `calendar/CalendarChannel` |
 | `extract` | Quarantined reader: the model reads untrusted content with no tools, and only schema-valid output is used | `QuarantinedReader`, `ExtractionParser`, `Extraction`, `UntrustedText` |
 | `policy` | Deterministic permission engine: autonomous, approval or prohibited | `PermissionEngine`, `V1Rules`, `Rule`, `ProposedAction` |
+| `approval` | Approval lifecycle: requests, replies bound to a thread, cancel window, expiry, emergency stop | `ApprovalService`, `ApprovalStore`, `Commands` |
 
 Other places:
 

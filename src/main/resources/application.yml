@@ -1,3 +1,8 @@
+yalla:
+  # The only addresses allowed to approve, cancel, stop or resume. Empty by default, so nobody
+  # can decide until the family sets it. Set through the environment, never committed.
+  adults: ${YALLA_ADULTS:}
+
 spring:
   application:
     name: yalla

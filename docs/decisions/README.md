@@ -14,6 +14,7 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0008](0008-inbound-sender-authentication.md) | Trust inbound mail only with an aligned DKIM pass | 3 |
 | [0009](0009-deterministic-permission-engine.md) | A deterministic permission engine decides every action | 4 |
 | [0010](0010-quarantined-extraction.md) | Untrusted content is read by a tool-less model, and only schema-valid output is used | 4 |
+| [0011](0011-approval-lifecycle.md) | Approvals are conditional state changes, bound to a thread and a payload hash | 6 |
 
 Template for a new record:
 
