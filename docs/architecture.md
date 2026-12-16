@@ -50,8 +50,8 @@ flowchart TB
         M4["4. Extraction and<br/>permission engine"]:::done
         M5["5. Prompt-injection<br/>test suite"]:::done
         M6["6. Approval lifecycle<br/>emergency stop"]:::done
-        M7["7. Hebrew eval harness<br/>CI regression gate"]:::next
-        M8["8. End-to-end demo"]:::planned
+        M7["7. Hebrew eval harness<br/>CI regression gate"]:::done
+        M8["8. End-to-end demo"]:::next
         M1 --> M2 --> M3 --> M4 --> M5 --> M6 --> M7 --> M8
     end
     Trial["Interface trial, in parallel<br/>test Google account and test calendar<br/>one week of daily use, forwarding, notifications"]:::next

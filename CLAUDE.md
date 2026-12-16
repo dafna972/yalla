@@ -38,6 +38,7 @@ Other places:
 
 - `src/main/resources/db/migration/`: Flyway SQL migrations, applied in order on startup.
 - `src/test/resources/fixtures/`: synthetic provider payloads (Gmail JSON) used by the channel tests.
+- `src/test/resources/eval/`: the labelled Hebrew eval set (synthetic), scored by `HebrewEvalTest` as a CI gate.
 - `docs/architecture.md`: how the modules fit together and the state machines.
 - `docs/decisions/`: one short record per design decision (ADR), numbered.
 
