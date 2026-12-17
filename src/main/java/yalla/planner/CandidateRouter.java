@@ -14,8 +14,8 @@ import yalla.policy.ProposedAction;
 /**
  * The pipeline step between extraction and the permission engine (ADR 0018, ADR 0028). Each candidate
  * action goes through the planner. A dropped one is counted. A planned one is handed to the approval
- * service, which asks the permission engine and queues the outbox entry, unless no channel is wired
- * for it, in which case it is counted as dropped.
+ * service, which asks the permission engine and queues the outbox entry, unless no channel can carry it
+ * from this message, in which case it is counted as dropped.
  *
  * <p>The planner sees only the candidate's type and the extraction's provenance. The message text is
  * never passed in, so nothing here can change who the action is for.
@@ -50,9 +50,9 @@ public class CandidateRouter {
                 continue;
             }
             ProposedAction action = ((PlanResult.Planned) result).action();
-            Optional<ChannelMap.Target> target = channels.targetFor(candidate, action);
+            Optional<ChannelMap.Target> target = channels.targetFor(extraction, candidate, action);
             if (target.isEmpty()) {
-                record(message, action.type(), "no channel is wired for this action type yet", now);
+                record(message, action.type(), "no channel carries this action from this message", now);
                 dropped++;
                 continue;
             }

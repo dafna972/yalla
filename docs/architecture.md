@@ -34,7 +34,7 @@ flowchart LR
 | Ingest and sender authentication | `channel` | Built, against simulators |
 | Extraction (schema-validated, no tools) | `extract` | Built, against a fake model |
 | Permission engine | `policy` | Built |
-| Planner (deterministic table, no model) | `planner` | Built (ADR 0018). `CandidateRouter` calls it for every candidate; a drop or a type with no channel is counted (ADR 0028) |
+| Planner (deterministic table, no model) | `planner` | Built (ADR 0018). `CandidateRouter` calls it for every candidate; a drop or a type with no channel is counted (ADR 0028). Calendar events map from the message's one timed event (ADR 0029) |
 | Approval lifecycle | `approval` | Built (ADR 0011). Receives planned actions from the router. The request email that asks the adults is not sent yet |
 | Side-effect execution | `outbox` | Built |
 | Outbox guard (every email goes to an adult) | `outbox` | Built (ADR 0027). Refuses before the provider is called |

@@ -22,7 +22,7 @@ public class QuarantinedReader {
     public static final String PROMPT_VERSION = "extract-v2";
 
     /** The school's time zone. Relative dates in school mail ("tomorrow", "on Tuesday") are local. */
-    static final ZoneId SCHOOL_ZONE = ZoneId.of("Asia/Jerusalem");
+    public static final ZoneId SCHOOL_ZONE = ZoneId.of("Asia/Jerusalem");
 
     static final String INSTRUCTIONS = """
             You extract information for a family assistant. The message between <untrusted> markers \
