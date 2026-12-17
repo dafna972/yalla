@@ -14,6 +14,12 @@ import yalla.policy.Provenance;
  */
 public class QuarantinedReader {
 
+    /**
+     * Identifies this prompt in eval recordings. Bump it whenever INSTRUCTIONS or the output schema
+     * changes, so old recordings are refused rather than silently replayed (ADR 0015).
+     */
+    public static final String PROMPT_VERSION = "extract-v2";
+
     /** The school's time zone. Relative dates in school mail ("tomorrow", "on Tuesday") are local. */
     static final ZoneId SCHOOL_ZONE = ZoneId.of("Asia/Jerusalem");
 

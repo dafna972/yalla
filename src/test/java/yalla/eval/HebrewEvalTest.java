@@ -2,7 +2,6 @@ package yalla.eval;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -26,7 +25,7 @@ class HebrewEvalTest {
 
     @Test
     void theSetIsLargeEnoughAndCoversTheCasesItNeeds() {
-        assertThat(set.items()).hasSizeGreaterThanOrEqualTo(30);
+        assertThat(set.items()).hasSizeGreaterThanOrEqualTo(EvalSet.MIN_ITEMS);
         assertThat(set.items().stream().filter(i -> i.dates().isEmpty())).as("items with no dates").hasSizeGreaterThanOrEqualTo(5);
         assertThat(set.items().stream().filter(i -> i.dates().size() > 1)).as("items with several dates").hasSizeGreaterThanOrEqualTo(5);
         assertThat(set.items().stream().filter(i -> i.text().matches("(?s).*[A-Za-z]{4,}.*"))).as("English items").hasSizeGreaterThanOrEqualTo(5);
@@ -73,7 +72,7 @@ class HebrewEvalTest {
         for (EvalSet.Item item : set.items()) {
             InboundMessage message = new InboundMessage("gmail", "msg-" + item.id(), "thread-" + item.id(),
                     "parent.a@example.com", item.subject(), item.text(), List.of(),
-                    Instant.parse("2026-12-16T09:00:00Z"));
+                    EvalSet.RECEIVED_AT);
             ExtractionResult result = new QuarantinedReader(modelFor.apply(item)).read(message);
             results.add(new EvalScorer.ItemResult(item, result));
         }

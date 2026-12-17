@@ -18,6 +18,7 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0012](0012-eval-gate-in-ci.md) | The Hebrew eval gate runs in CI against labelled outputs, and real models are measured locally | 7 |
 | [0013](0013-prompt-injection-suite.md) | The prompt-injection suite assumes a fully compromised model and checks every recipient class | 5 |
 | [0014](0014-date-resolution-against-receive-day.md) | Relative dates are resolved against the receive day, with the quoted words and a plausibility window | 5 |
+| [0015](0015-eval-tiers-and-recorded-replay.md) | Eval tiers: synthetic replay in CI, real items measured locally, gate on the point estimate with its interval | 7 |
 
 Template for a new record:
 

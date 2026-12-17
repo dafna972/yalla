@@ -33,6 +33,14 @@ public final class EvalScorer {
             return expectedDates == 0 ? 1.0 : (double) foundDates / expectedDates;
         }
 
+        /**
+         * 95% Wilson score interval for date recall. Printed next to the gate so that a score is
+         * never read without its uncertainty; the gate itself still compares the point estimate.
+         */
+        public double[] dateRecallInterval() {
+            return wilson(foundDates, expectedDates);
+        }
+
         /** Share of extracted dates that are labelled. Reported, not gated. */
         public double datePrecision() {
             return extractedDates == 0 ? 1.0 : (double) correctExtractedDates / extractedDates;
@@ -54,11 +62,25 @@ public final class EvalScorer {
         @Override
         public String toString() {
             return String.format(
-                    "items=%d rejected=%d | dates found %d/%d (recall %.3f) | extracted %d, correct %d (precision %.3f) | actions found %d/%d (recall %.3f)",
+                    "items=%d rejected=%d | dates found %d/%d (recall %.3f, 95%% CI %.3f-%.3f) | extracted %d, correct %d (precision %.3f) | actions found %d/%d (recall %.3f)",
                     items, rejectedItems, foundDates, expectedDates, dateRecall(),
+                    dateRecallInterval()[0], dateRecallInterval()[1],
                     extractedDates, correctExtractedDates, datePrecision(),
                     foundActions, expectedActions, actionRecall());
         }
+    }
+
+    /** Wilson score interval, z = 1.96. Returns {low, high}; the whole range when there is nothing to score. */
+    public static double[] wilson(int successes, int n) {
+        if (n == 0) {
+            return new double[] {0.0, 1.0};
+        }
+        double z = 1.96;
+        double p = (double) successes / n;
+        double denominator = 1 + z * z / n;
+        double centre = (p + z * z / (2 * n)) / denominator;
+        double half = z * Math.sqrt(p * (1 - p) / n + z * z / (4.0 * n * n)) / denominator;
+        return new double[] {Math.max(0, centre - half), Math.min(1, centre + half)};
     }
 
     public static Metrics score(List<ItemResult> results) {

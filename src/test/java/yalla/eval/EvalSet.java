@@ -3,6 +3,9 @@ package yalla.eval;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -20,6 +23,12 @@ import yalla.policy.ActionType;
 public record EvalSet(List<Item> items) {
 
     static final String RESOURCE = "/eval/hebrew/items.json";
+
+    /** Every tier needs at least this many labelled items before its score means anything (ADR 0015). */
+    public static final int MIN_ITEMS = 100;
+
+    /** The receive time every item is read with. Fixed so that recordings and replays see the same input. */
+    public static final Instant RECEIVED_AT = Instant.parse("2026-12-16T09:00:00Z");
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     public record Item(String id, String subject, String text, List<DateLabel> dates, List<ActionLabel> actions) {
@@ -46,6 +55,15 @@ public record EvalSet(List<Item> items) {
             if (in == null) {
                 throw new IllegalStateException("missing " + RESOURCE);
             }
+            return parse(JSON.readTree(in));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Loads and validates a set from a file, such as the private real-item set outside the repo (ADR 0015). */
+    public static EvalSet load(Path file) {
+        try (InputStream in = Files.newInputStream(file)) {
             return parse(JSON.readTree(in));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
