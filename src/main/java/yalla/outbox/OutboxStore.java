@@ -39,15 +39,22 @@ public class OutboxStore {
      * (ADR 0031), which has no adult or external source.
      */
     public long addApproved(String channel, String payloadJson, Instant now, Provenance provenance) {
+        return addApproved(channel, payloadJson, now, provenance, null);
+    }
+
+    /** As above, with the channel message the action came from (ADR 0033). Null for Yalla's own replies. */
+    public long addApproved(String channel, String payloadJson, Instant now, Provenance provenance,
+                            String messageId) {
         return jdbc.sql("""
-                        insert into outbox_action (channel, payload, approved_at, provenance)
-                        values (:channel, cast(:payload as jsonb), :now, :provenance)
+                        insert into outbox_action (channel, payload, approved_at, provenance, message_id)
+                        values (:channel, cast(:payload as jsonb), :now, :provenance, :messageId)
                         returning id
                         """)
                 .param("channel", channel)
                 .param("payload", payloadJson)
                 .param("now", Timestamp.from(now))
                 .param("provenance", provenance == null ? null : provenance.name())
+                .param("messageId", messageId)
                 .query(Long.class)
                 .single();
     }

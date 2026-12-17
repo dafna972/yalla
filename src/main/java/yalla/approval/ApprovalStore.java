@@ -47,15 +47,22 @@ public class ApprovalStore {
     /** As above, recording where the request came from (ADR 0032). */
     public long addAwaitingApproval(String channel, String payloadJson, boolean external,
                                     String threadId, Instant now, Provenance provenance) {
+        return addAwaitingApproval(channel, payloadJson, external, threadId, now, provenance, null);
+    }
+
+    /** As above, with the channel message the request came from (ADR 0033). */
+    public long addAwaitingApproval(String channel, String payloadJson, boolean external,
+                                    String threadId, Instant now, Provenance provenance, String messageId) {
         return jdbc.sql("""
                         insert into outbox_action
                             (channel, payload, status, external, payload_hash, thread_id, approval_expires_at,
-                             requested_at, provenance)
+                             requested_at, provenance, message_id)
                         values (:channel, cast(:payload as jsonb), 'AWAITING_APPROVAL', :external,
-                                :hash, :thread, :expires, :requested, :provenance)
+                                :hash, :thread, :expires, :requested, :provenance, :messageId)
                         returning id
                         """)
                 .param("provenance", provenance == null ? null : provenance.name())
+                .param("messageId", messageId)
                 .param("channel", channel)
                 .param("payload", payloadJson)
                 .param("external", external)

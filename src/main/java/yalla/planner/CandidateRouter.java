@@ -56,7 +56,8 @@ public class CandidateRouter {
                 dropped++;
                 continue;
             }
-            approvals.submit(target.get().channel(), target.get().payloadJson(), action, message.threadId(), now);
+            approvals.submit(target.get().channel(), target.get().payloadJson(), action, message.threadId(), now,
+                    message.externalId());
             submitted++;
         }
         return new Summary(submitted, dropped);

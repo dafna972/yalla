@@ -59,6 +59,12 @@ public class ApprovalService {
      * Anything else waits for an adult in its own thread.
      */
     public Submission submit(String channel, String payloadJson, ProposedAction action, String threadId, Instant now) {
+        return submit(channel, payloadJson, action, threadId, now, null);
+    }
+
+    /** As above, recording the channel message the action came from (ADR 0033). */
+    public Submission submit(String channel, String payloadJson, ProposedAction action, String threadId, Instant now,
+                             String messageId) {
         Decision decision = engine.decide(action);
         boolean leavesFamily = leavesFamily(action);
         return switch (decision.outcome()) {
@@ -69,11 +75,11 @@ public class ApprovalService {
                     throw new IllegalStateException("external sends are never autonomous in V1");
                 }
                 yield new Submission(Outcome.AUTONOMOUS,
-                        Optional.of(outbox.addApproved(channel, payloadJson, now, action.provenance())));
+                        Optional.of(outbox.addApproved(channel, payloadJson, now, action.provenance(), messageId)));
             }
             case APPROVAL -> new Submission(Outcome.APPROVAL,
                     Optional.of(approvals.addAwaitingApproval(channel, payloadJson, leavesFamily, threadId, now,
-                            action.provenance())));
+                            action.provenance(), messageId)));
         };
     }
 
