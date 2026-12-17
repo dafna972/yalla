@@ -46,7 +46,7 @@ class OutboxTest {
     void setUp() {
         jdbc.sql("truncate outbox_action").update();
         channel = new FakeChannel();
-        dispatcher = new Dispatcher(store, List.of(channel));
+        dispatcher = new Dispatcher(store, List.of(channel), new RecipientGuard(""));
     }
 
     @Test
@@ -145,6 +145,25 @@ class OutboxTest {
         dispatcher.recover(Duration.ofMinutes(5));
 
         assertThat(status(id)).isEqualTo("DISPATCHING");
+    }
+
+    @Test
+    void emailToAnyoneOtherThanAnAdultIsRefusedBeforeTheProviderIsCalled() {
+        var guarded = new RecipientGuard("parent.a@example.com,parent.b@example.com");
+        var gmail = new FakeChannel() {
+            @Override
+            public String name() {
+                return "gmail";
+            }
+        };
+        Dispatcher guardedDispatcher = new Dispatcher(store, List.of(gmail), guarded);
+        long id = store.addApproved("gmail", """
+                {"to":["stranger@example.org"],"subject":"Hi","body":"Test"}""");
+
+        guardedDispatcher.dispatch(id);
+
+        assertThat(status(id)).isEqualTo("FAILED");
+        assertThat(gmail.performed).isEmpty();
     }
 
     @Test

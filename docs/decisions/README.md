@@ -30,6 +30,7 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0024](0024-model-provider-claude-api.md) | The model provider is the Claude API, called directly, with data terms confirmed before real mail | 8 |
 | [0025](0025-normalize-before-the-quote-check.md) | Source and excerpt are normalized before the quote check, and the stored excerpt keeps the model's characters | 8 |
 | [0026](0026-measurement-is-a-query.md) | Rejection counts and approval metrics are queries over lineage and the outbox, and approval time uses the application clock | 8 |
+| [0027](0027-outbox-guard-recipients-are-the-adults.md) | The outbox refuses any email that is not addressed only to the adults, and fails closed | 8 |
 
 Template for a new record:
 

@@ -27,6 +27,7 @@ import yalla.channel.InboundMessage;
 import yalla.outbox.Channel;
 import yalla.outbox.Dispatcher;
 import yalla.outbox.OutboxStore;
+import yalla.outbox.RecipientGuard;
 import yalla.policy.ActionType;
 import yalla.policy.Outcome;
 import yalla.policy.Provenance;
@@ -84,7 +85,7 @@ class ApprovalLifecycleTest {
         jdbc.sql("truncate outbox_action").update();
         jdbc.sql("update family_control set paused = false, changed_by = null, changed_at = null where id = 1").update();
         channel = new FakeChannel();
-        dispatcher = new Dispatcher(outbox, List.of(channel));
+        dispatcher = new Dispatcher(outbox, List.of(channel), new RecipientGuard(""));
     }
 
     @Test

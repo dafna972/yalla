@@ -25,6 +25,7 @@ import yalla.channel.gmail.GmailSimulator;
 import yalla.channel.gmail.SenderCheck;
 import yalla.outbox.Dispatcher;
 import yalla.outbox.OutboxStore;
+import yalla.outbox.RecipientGuard;
 
 /**
  * The real channels behind the real outbox: a timeout after Google acted must not
@@ -57,7 +58,8 @@ class ChannelOutboxTest {
         timeOutAfterActing = false;
         dispatcher = new Dispatcher(store, List.of(
                 new GmailChannel(new TimingOutGmail(), new SenderCheck(Set.of(), "mx.google.com"), 0),
-                new CalendarChannel(new TimingOutCalendar(), "family-calendar")));
+                new CalendarChannel(new TimingOutCalendar(), "family-calendar")),
+                new RecipientGuard("parent.a@example.com,parent.b@example.com"));
     }
 
     @Test

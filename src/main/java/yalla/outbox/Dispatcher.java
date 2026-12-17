@@ -3,6 +3,7 @@ package yalla.outbox;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -19,10 +20,12 @@ public class Dispatcher {
 
     private final OutboxStore store;
     private final Map<String, Channel> channels;
+    private final RecipientGuard guard;
 
-    public Dispatcher(OutboxStore store, List<Channel> channels) {
+    public Dispatcher(OutboxStore store, List<Channel> channels, RecipientGuard guard) {
         this.store = store;
         this.channels = channels.stream().collect(Collectors.toMap(Channel::name, Function.identity()));
+        this.guard = guard;
     }
 
     /**
@@ -39,6 +42,13 @@ public class Dispatcher {
             return false;
         }
         OutboxAction action = claimed.get();
+
+        // The outbox guard (ADR 0027): a refused action is final and the provider is never called.
+        Optional<String> refusal = guard.refusal(action.channel(), action.payload());
+        if (refusal.isPresent()) {
+            store.recordFailed(action, refusal.get());
+            return true;
+        }
 
         SendResult result;
         try {

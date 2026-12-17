@@ -15,11 +15,14 @@ flowchart LR
     Adults([Adults]) -->|email| Gmail[(Yalla's Gmail)]
     Gmail --> Channel["Channels<br/>sender check"]
     Channel --> Extract["Extraction"]
-    Extract --> Policy["Permission engine"]
+    Extract -->|candidate action| Planner["Planner<br/>fixed table, no model,<br/>no address read"]
+    Planner --> Policy["Permission engine"]
     Policy -->|approval needed| Approval["Approval lifecycle<br/>thread, hash, cancel window, stop"]
     Policy -->|autonomous| Outbox
     Approval --> Outbox["Outbox<br/>exactly-once sends"]
-    Outbox --> Gmail
+    Outbox --> Guard{"Outbox guard<br/>every recipient is an adult?"}
+    Guard -->|yes| Gmail
+    Guard -->|"no: FAILED, nothing sent"| Refused[(Rejected, logged)]
     Outbox --> Cal[(Family calendar)]
     Queue["Job queue<br/>retries, dead jobs"] -.runs.-> Outbox
     Queue -.- PG[(Postgres)]
@@ -34,6 +37,7 @@ flowchart LR
 | Planner (deterministic table, no model) | `planner` | Table built (ADR 0018). The pipeline that calls it is not wired yet |
 | Approval lifecycle | `approval` | Built (ADR 0011). The request email that asks the adults is not sent yet; it comes with milestone 8 |
 | Side-effect execution | `outbox` | Built |
+| Outbox guard (every email goes to an adult) | `outbox` | Built (ADR 0027). Refuses before the provider is called |
 | Background work and retries | `queue` | Built |
 
 ## Roadmap
@@ -99,6 +103,8 @@ APPROVED ──► DISPATCHING ──provider OK──────► SENT
                   provider says found ────────────► SENT
                   provider can't tell ────────────► stays UNKNOWN (an adult decides)
 ```
+
+Before the provider is called, the outbox guard (ADR 0027) checks the recipients. For email, every address must be one of the two adults, and with none configured nothing is sent. A refused action is recorded as `FAILED` and never reaches the provider.
 
 The queue gives at-least-once execution; the outbox makes each side effect happen at most once. Together, a side effect happens once.
 
