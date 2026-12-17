@@ -197,6 +197,60 @@ class ExtractionParserTest {
         assertThat(result instanceof ExtractionResult.Extracted).isEqualTo(outcome.equals("accepted"));
     }
 
+    /** An output with one fact whose source is the given JSON string literal (quotes already escaped). */
+    static String factWithSource(String jsonSource) {
+        return """
+                {"facts": [{"text": "x", "source": "%s"}], "events": [], "tasks": [], "candidateActions": []}"""
+                .formatted(jsonSource);
+    }
+
+    @Test
+    void curlyQuotesInTheMessageMatchStraightQuotesInTheExcerpt() {
+        String message = "הגננת כתבה “היום נצא לטיול” בהודעה.";
+
+        Extraction extraction = extracted(ExtractionParser.parse(
+                factWithSource("\\\"היום נצא לטיול\\\""), message, RECEIVED, Provenance.EXTERNAL_CONTENT));
+
+        // The stored excerpt keeps the straight quotes the model wrote; only the comparison normalizes.
+        assertThat(extraction.facts().getFirst().source().value()).isEqualTo("\"היום נצא לטיול\"");
+    }
+
+    @Test
+    void hebrewGershayimMatchesAnAsciiQuote() {
+        String message = "ההורים נדרשים לחתום על טופס ת״א עד מחר.";
+
+        assertThat(ExtractionParser.parse(factWithSource("טופס ת\\\"א עד מחר"), message, RECEIVED,
+                Provenance.EXTERNAL_CONTENT)).isInstanceOf(ExtractionResult.Extracted.class);
+    }
+
+    @Test
+    void niqqudOnEitherSideDoesNotChangeTheMatch() {
+        String pointedMessage = "נָא לְהָבִיא חוּלְצָה לְבָנָה עַד יוֹם רִאשׁוֹן.";
+        String plainMessage = "נא להביא חולצה לבנה עד יום ראשון.";
+
+        assertThat(ExtractionParser.parse(factWithSource("נא להביא חולצה לבנה"), pointedMessage, RECEIVED,
+                Provenance.EXTERNAL_CONTENT)).isInstanceOf(ExtractionResult.Extracted.class);
+        assertThat(ExtractionParser.parse(factWithSource("נָא לְהָבִיא חוּלְצָה"), plainMessage, RECEIVED,
+                Provenance.EXTERNAL_CONTENT)).isInstanceOf(ExtractionResult.Extracted.class);
+    }
+
+    @Test
+    void bidiMarksInTheMessageDoNotBreakAQuote() {
+        String message = "‫נא להביא‬ ‏חולצה לבנה‎ עד יום ראשון.";
+
+        assertThat(ExtractionParser.parse(factWithSource("נא להביא חולצה לבנה"), message, RECEIVED,
+                Provenance.EXTERNAL_CONTENT)).isInstanceOf(ExtractionResult.Extracted.class);
+    }
+
+    @Test
+    void aDifferentWordStillRejectsEvenWithQuotesNormalized() {
+        String message = "הגננת כתבה “היום נצא לטיול” בהודעה.";
+
+        assertThat(ExtractionParser.parse(factWithSource("\\\"מחר נצא לטיול\\\""), message, RECEIVED,
+                Provenance.EXTERNAL_CONTENT)).isInstanceOfSatisfying(ExtractionResult.Rejected.class,
+                r -> assertThat(r.errors()).containsExactly("$.facts[0].source: not found in the message"));
+    }
+
     static Extraction extracted(ExtractionResult result) {
         assertThat(result).isInstanceOf(ExtractionResult.Extracted.class);
         return ((ExtractionResult.Extracted) result).extraction();

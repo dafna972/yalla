@@ -27,6 +27,9 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0021](0021-llm-call-lineage.md) | Every model call is recorded as lineage, with hashes and no content | 5 |
 | [0022](0022-llm-cost-and-call-limits.md) | Model calls are limited by a daily and monthly spend guard; retries and leases are sized for the model | 5 |
 | [0023](0023-llm-job-lease.md) | An LLM job's lease is 120 seconds, and it must be longer than the 60-second call timeout | 5 |
+| [0024](0024-model-provider-claude-api.md) | The model provider is the Claude API, called directly, with data terms confirmed before real mail | 8 |
+| [0025](0025-normalize-before-the-quote-check.md) | Source and excerpt are normalized before the quote check, and the stored excerpt keeps the model's characters | 8 |
+| [0026](0026-measurement-is-a-query.md) | Rejection counts and approval metrics are queries over lineage and the outbox, and approval time uses the application clock | 8 |
 
 Template for a new record:
 

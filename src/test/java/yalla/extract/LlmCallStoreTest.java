@@ -77,6 +77,29 @@ class LlmCallStoreTest {
     }
 
     @Test
+    void theRejectionCounterSeparatesRecoveredMessagesFromFinalRejections() {
+        Instant since = Instant.parse("2026-12-01T00:00:00Z");
+        // Message A: first call rejected, retry rejected. Message B: first rejected, retry fixes it.
+        // Message C: first call accepted. Message D: first call hit a provider error, no retry.
+        record("A", 1, LlmCall.Outcome.REJECTED);
+        record("A", 2, LlmCall.Outcome.REJECTED);
+        record("B", 1, LlmCall.Outcome.REJECTED);
+        record("B", 2, LlmCall.Outcome.OK);
+        record("C", 1, LlmCall.Outcome.OK);
+        record("D", 1, LlmCall.Outcome.ERROR);
+
+        LlmCallStore.RejectionCounts counts = store.rejectionCounts(since);
+
+        assertThat(counts).isEqualTo(new LlmCallStore.RejectionCounts(4, 2, 1, 1));
+    }
+
+    private void record(String messageId, int attempt, LlmCall.Outcome outcome) {
+        store.record(new LlmCall(messageId, attempt, "test-model", QuarantinedReader.PROMPT_VERSION,
+                LlmCall.hash("input " + messageId), outcome == LlmCall.Outcome.ERROR ? null : LlmCall.hash("out"),
+                10, 5, 1, outcome, outcome == LlmCall.Outcome.REJECTED ? List.of("$: example") : List.of()));
+    }
+
+    @Test
     void aProviderFailureIsRecordedAndRethrown() {
         ExtractionModel broken = (instructions, content) -> {
             throw new IllegalStateException("provider unavailable");

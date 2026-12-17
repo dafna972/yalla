@@ -31,6 +31,7 @@ flowchart LR
 | Ingest and sender authentication | `channel` | Built, against simulators |
 | Extraction (schema-validated, no tools) | `extract` | Built, against a fake model |
 | Permission engine | `policy` | Built |
+| Planner (deterministic table, no model) | `planner` | Table built (ADR 0018). The pipeline that calls it is not wired yet |
 | Approval lifecycle | `approval` | Built (ADR 0011). The request email that asks the adults is not sent yet; it comes with milestone 8 |
 | Side-effect execution | `outbox` | Built |
 | Background work and retries | `queue` | Built |

@@ -1,6 +1,6 @@
 # 0018. The planner is deterministic code, and no model sees untrusted text on the way to an action
 
-Status: Accepted (Milestone 5; the planner is built in Milestone 8)
+Status: Accepted (Milestone 5). The planner table is built (Milestone 8 work); the pipeline that calls it is not.
 
 ## Context
 
@@ -26,3 +26,11 @@ The alternative was a second model that plans from references such as `$task_3.t
 - **The review's concern about untrusted titles reaching a planner prompt does not apply**, because the planner has no prompt.
 - **Rejected alternative: a model planner that works on references.** It can express more, but it adds a privileged model call, needs its own eval and an exact reference scheme, and would still need code to check its output. It is revisited only if the table cannot express a real request.
 - **Rejected alternative: a model planner that sees the text.** That is the case the injection suite exists to stop.
+
+## Table decisions (Milestone 8 work)
+
+- **Recipient classes follow the payload.** A type maps to the widest recipient class its payload can reach. Payloads for events, tasks and drafts have no address or attendee field, so they map to `NONE`. Only `SEND_EMAIL` reaches outside the family.
+- **`SEND_EMAIL` from an adult's command maps to `INTERNAL`,** as this record says. The planner reads no address, so the outbox must still refuse any send whose recipient is not one of the two adults. That check is a precondition for wiring sends (milestone 8), and it is not built yet.
+- **Sensitivity is fixed per type.** Only the profile is `SENSITIVE`. Content-based sensitivity needs a deterministic check that does not exist yet. The sensitive-message rule can fire only for outside recipients, and those already need approval.
+- **Financial and signing types are unmapped:** payments, purchases, transfers, financial terms and signing are dropped with a reason, and a dropped action is counted as a rejection.
+- **The table is `planner-v1`.** A test requires every `ActionType` to be mapped or explicitly unmapped, so a new enum value fails the build until it is decided.

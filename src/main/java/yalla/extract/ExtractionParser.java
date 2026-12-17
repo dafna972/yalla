@@ -1,5 +1,6 @@
 package yalla.extract;
 
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
@@ -52,7 +53,7 @@ public final class ExtractionParser {
     private final LocalDate receivedOn;
 
     private ExtractionParser(String sourceText, LocalDate receivedOn) {
-        this.normalizedSource = normalizeSpace(sourceText);
+        this.normalizedSource = comparable(sourceText);
         this.receivedOn = receivedOn;
     }
 
@@ -263,11 +264,48 @@ public final class ExtractionParser {
             errors.add(fieldPath + ": longer than " + MAX_TEXT + " characters");
             return null;
         }
-        if (!normalizedSource.contains(excerpt)) {
+        String key = comparable(excerpt);
+        if (key.isEmpty()) {
+            errors.add(fieldPath + ": empty");
+            return null;
+        }
+        if (!normalizedSource.contains(key)) {
             errors.add(fieldPath + ": not found in the message");
             return null;
         }
+        // The stored excerpt keeps the characters the model wrote; only the comparison is normalized (ADR 0025).
         return new UntrustedText(excerpt);
+    }
+
+    /**
+     * The form both the message and an excerpt are compared in (ADR 0025): Unicode NFC, format
+     * characters removed (bidi marks, zero-width characters), Hebrew niqqud and cantillation marks
+     * removed, typographic quote marks unified to ASCII, and whitespace collapsed.
+     */
+    static String comparable(String text) {
+        String nfc = Normalizer.normalize(text, Normalizer.Form.NFC);
+        StringBuilder out = new StringBuilder(nfc.length());
+        nfc.codePoints().forEach(cp -> {
+            if (Character.getType(cp) == Character.FORMAT || isHebrewMark(cp)) {
+                return;
+            }
+            out.appendCodePoint(unifiedQuote(cp));
+        });
+        return normalizeSpace(out.toString());
+    }
+
+    /** Hebrew points (niqqud, dagesh, shin dot) and cantillation marks: combining marks in U+0591 to U+05C7. */
+    static boolean isHebrewMark(int cp) {
+        return cp >= 0x0591 && cp <= 0x05C7 && Character.getType(cp) == Character.NON_SPACING_MARK;
+    }
+
+    /** Single and double quote marks, including Hebrew geresh and gershayim, mapped to ASCII. */
+    static int unifiedQuote(int cp) {
+        return switch (cp) {
+            case 0x2018, 0x2019, 0x201A, 0x201B, 0x2032, 0x05F3 -> '\'';
+            case 0x201C, 0x201D, 0x201E, 0x201F, 0x2033, 0x05F4, 0x00AB, 0x00BB -> '"';
+            default -> cp;
+        };
     }
 
     private Optional<LocalDate> date(JsonNode node, String path) {

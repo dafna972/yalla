@@ -1,5 +1,7 @@
 package yalla.extract;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -11,6 +13,37 @@ public class LlmCallStore implements LlmCallSink {
 
     public LlmCallStore(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    /**
+     * Rejection counts over the calls made since {@code since} (ADR 0026). A message is rejected only if its
+     * retry is rejected too: a first rejection that the retry fixes counts as recovered, not rejected.
+     *
+     * @param messagesRead          messages with a first call in the window
+     * @param firstCallRejected     first calls the parser rejected
+     * @param recoveredByRetry      messages whose first call was rejected and whose retry was accepted
+     * @param finallyRejected       messages rejected after the retry, which the adults must be told about
+     */
+    public record RejectionCounts(long messagesRead, long firstCallRejected, long recoveredByRetry,
+                                  long finallyRejected) {
+    }
+
+    public RejectionCounts rejectionCounts(Instant since) {
+        return jdbc.sql("""
+                        select count(distinct message_id) filter (where attempt = 1)        as messages_read,
+                               count(*) filter (where attempt = 1 and outcome = 'rejected') as first_rejected,
+                               count(*) filter (where attempt = 2 and outcome = 'ok' and message_id in (
+                                       select message_id from llm_call
+                                        where attempt = 1 and outcome = 'rejected' and created_at >= :since))
+                                                                                            as recovered,
+                               count(*) filter (where attempt = 2 and outcome = 'rejected') as final_rejected
+                          from llm_call
+                         where created_at >= :since
+                        """)
+                .param("since", Timestamp.from(since))
+                .query((rs, row) -> new RejectionCounts(rs.getLong("messages_read"), rs.getLong("first_rejected"),
+                        rs.getLong("recovered"), rs.getLong("final_rejected")))
+                .single();
     }
 
     @Override

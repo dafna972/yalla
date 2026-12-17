@@ -42,9 +42,10 @@ public class ApprovalStore {
                                     String threadId, Instant now) {
         return jdbc.sql("""
                         insert into outbox_action
-                            (channel, payload, status, external, payload_hash, thread_id, approval_expires_at)
+                            (channel, payload, status, external, payload_hash, thread_id, approval_expires_at,
+                             requested_at)
                         values (:channel, cast(:payload as jsonb), 'AWAITING_APPROVAL', :external,
-                                :hash, :thread, :expires)
+                                :hash, :thread, :expires, :requested)
                         returning id
                         """)
                 .param("channel", channel)
@@ -53,6 +54,7 @@ public class ApprovalStore {
                 .param("hash", sha256(payloadJson))
                 .param("thread", threadId)
                 .param("expires", ts(now.plus(APPROVAL_TTL)))
+                .param("requested", ts(now))
                 .query(Long.class)
                 .single();
     }
@@ -68,6 +70,7 @@ public class ApprovalStore {
                                payload_hash = :hash,
                                thread_id = :thread,
                                approval_expires_at = :expires,
+                               requested_at = :requested,
                                request_no = request_no + 1
                          where id = :id and status = 'AWAITING_APPROVAL' and approval_expires_at > :now
                         """)
@@ -75,6 +78,7 @@ public class ApprovalStore {
                 .param("hash", sha256(payloadJson))
                 .param("thread", newThreadId)
                 .param("expires", ts(now.plus(APPROVAL_TTL)))
+                .param("requested", ts(now))
                 .param("id", id)
                 .param("now", ts(now))
                 .update() == 1;
@@ -178,6 +182,7 @@ public class ApprovalStore {
                         update outbox_action
                            set status = 'AWAITING_APPROVAL',
                                approval_expires_at = :expires,
+                               requested_at = :requested,
                                approved_hash = null,
                                approved_at = null,
                                cancel_window_until = null
@@ -186,6 +191,7 @@ public class ApprovalStore {
                            and approved_at <= :before
                         """)
                 .param("expires", ts(now.plus(APPROVAL_TTL)))
+                .param("requested", ts(now))
                 .param("before", ts(approvedBefore))
                 .update();
     }
