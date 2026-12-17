@@ -99,11 +99,7 @@ The queue gives at-least-once execution; the outbox makes each side effect happe
 
 ## Quarantined extraction (`extract`)
 
-`QuarantinedReader` sends a message's subject and text to the model as quoted, untrusted data, through `ExtractionModel`: text in, text out, with no way to pass tools. The day the message was received, in `Asia/Jerusalem`, goes with it as trusted instructions, outside the quoted block, so relative dates can be resolved. `ExtractionParser` accepts only output that matches the schema (facts, events, tasks, candidate actions), with length and count limits, and every item must quote the message word for word. One error rejects the whole output. Free text stays `UntrustedText`, and provenance is set by code to external content, never by the model. A candidate action is only a suggestion: the permission engine decides.
-
-Every event date and task due date comes with the words it was resolved from (`dateText`, `dueDateText`), which must quote the message. A resolved date must fall within 30 days before or 366 days after the receive day, or the output is rejected. This checks that a date is plausible, not that it is right ([ADR 0014](decisions/0014-date-resolution-against-receive-day.md)).
-
-The Hebrew eval has two tiers. A public synthetic set of 100 items is replayed in CI from recorded model outputs, which are keyed by prompt version, model ID and input. A private real-item set is measured locally. Every score is printed with its 95% interval, and the gate uses the point estimate ([ADR 0015](decisions/0015-eval-tiers-and-recorded-replay.md)).
+`QuarantinedReader` sends a message's subject and text to the model as quoted, untrusted data, through `ExtractionModel`: text in, text out, with no way to pass tools. `ExtractionParser` accepts only output that matches the schema (facts, events, tasks, candidate actions), with length and count limits, and every item must quote the message word for word. One error rejects the whole output. Free text stays `UntrustedText`, and provenance is set by code to external content, never by the model. A candidate action is only a suggestion: the permission engine decides.
 
 ## Permission engine (`policy`)
 
