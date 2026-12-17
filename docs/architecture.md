@@ -8,7 +8,7 @@ Yalla has its own Gmail mailbox and a shared Family calendar. The adults email Y
 
 ## Flow
 
-The target pipeline (Stage 1 milestones fill it in step by step). Dashed boxes are planned:
+The pipeline as built against simulators. Dotted lines are background work and the shared Postgres tables.
 
 ```mermaid
 flowchart LR
@@ -16,7 +16,7 @@ flowchart LR
     Gmail --> Channel["Channels<br/>sender check"]
     Channel --> Extract["Extraction"]
     Extract --> Policy["Permission engine"]
-    Policy -->|approval needed| Approval["Approval flow"]:::planned
+    Policy -->|approval needed| Approval["Approval lifecycle<br/>thread, hash, cancel window, stop"]
     Policy -->|autonomous| Outbox
     Approval --> Outbox["Outbox<br/>exactly-once sends"]
     Outbox --> Gmail
@@ -24,7 +24,6 @@ flowchart LR
     Queue["Job queue<br/>retries, dead jobs"] -.runs.-> Outbox
     Queue -.- PG[(Postgres)]
     Outbox -.- PG
-    classDef planned stroke-dasharray: 5 5
 ```
 
 | Stage | Package | Status |
@@ -32,7 +31,7 @@ flowchart LR
 | Ingest and sender authentication | `channel` | Built, against simulators |
 | Extraction (schema-validated, no tools) | `extract` | Built, against a fake model |
 | Permission engine | `policy` | Built |
-| Approval lifecycle | not yet | Planned |
+| Approval lifecycle | `approval` | Built (ADR 0011). The request email that asks the adults is not sent yet; it comes with milestone 8 |
 | Side-effect execution | `outbox` | Built |
 | Background work and retries | `queue` | Built |
 
@@ -81,17 +80,34 @@ QUEUED ──claim──► RUNNING ──complete──► DONE
 
 Every external side effect is an `outbox_action` row. `DISPATCHING` is committed **before** the provider call, so a crash mid-call leaves a trace. Every action has a stable idempotency key (`yalla-action-<id>`) that recovery uses to ask the provider whether the action already happened.
 
+Approval states live in the same table, so one row covers a side effect from request to end.
+
 ```
+AWAITING_APPROVAL ──reject──────────────────► REJECTED
+AWAITING_APPROVAL ──24 h, no decision──────► EXPIRED
+AWAITING_APPROVAL ──approve, internal──────► APPROVED
+AWAITING_APPROVAL ──approve, external──────► CANCEL_WINDOW (5 min)
+CANCEL_WINDOW     ──"cancel" in window────► CANCELLED
+CANCEL_WINDOW     ──window ends───────────► APPROVED
+
 APPROVED ──► DISPATCHING ──provider OK──────► SENT
-   ▲              │      ──provider refused─► FAILED
-   │              └──timeout, crash, stale──► UNKNOWN
-   │                                            │
-   └───── recovery: provider says not found ────┤
-                     provider says found ───────► SENT
-                     provider can't tell ───────► stays UNKNOWN (an adult decides)
+                  │      ──provider refused─► FAILED
+                  └──timeout, crash, stale──► UNKNOWN
+                                                  │
+        recovery: provider says not found ────────┤
+                  provider says found ────────────► SENT
+                  provider can't tell ────────────► stays UNKNOWN (an adult decides)
 ```
 
 The queue gives at-least-once execution; the outbox makes each side effect happen at most once. Together, a side effect happens once.
+
+## Approvals (`approval`)
+
+An action that needs an adult's decision waits in the outbox as `AWAITING_APPROVAL`. Each transition is one conditional update, so the database decides races when two adults answer at once. Each request has its own thread, and a reply counts only in that thread. The payload hash is recorded at request time and copied to `approved_hash` on approval. An edit gives the request a new thread and hash, so earlier approvals stop matching. Requests expire after 24 hours, and external sends wait 5 minutes in `CANCEL_WINDOW`.
+
+The emergency stop is one flag in `family_control`, and the dispatcher checks it before it claims any action. Resume sends approved requests older than one hour back to `AWAITING_APPROVAL`. Commands (approve, reject, cancel, stop, resume) are matched in code before any LLM call, and only the allowlisted adults can use them.
+
+Decision record: [ADR 0011](decisions/0011-approval-lifecycle.md).
 
 ## Channels (`channel`)
 
