@@ -18,8 +18,11 @@ class PermissionEngineTest {
     /** One or more cases for every row of the V1 decision table in spec §7. */
     @ParameterizedTest(name = "{0} {1} {2} {3} -> {4} ({5})")
     @CsvSource({
-            // Create or update tasks, shopping list, routines: autonomous
-            "WRITE_TASK,            NONE,         NORMAL,    EXTERNAL_CONTENT,  AUTONOMOUS, tasks-and-lists",
+            // Tasks, shopping list, routines: autonomous when an adult asked, approval when from forwarded mail
+            "WRITE_TASK,            NONE,         NORMAL,    ADULT_INSTRUCTION, AUTONOMOUS, tasks-and-lists",
+            "WRITE_TASK,            NONE,         NORMAL,    EXTERNAL_CONTENT,  APPROVAL,   task-from-content",
+            "WRITE_SHOPPING_LIST,   NONE,         NORMAL,    EXTERNAL_CONTENT,  APPROVAL,   task-from-content",
+            "WRITE_ROUTINE,         NONE,         NORMAL,    EXTERNAL_CONTENT,  APPROVAL,   task-from-content",
             "WRITE_SHOPPING_LIST,   NONE,         NORMAL,    ADULT_INSTRUCTION, AUTONOMOUS, tasks-and-lists",
             "WRITE_ROUTINE,         NONE,         NORMAL,    ADULT_INSTRUCTION, AUTONOMOUS, tasks-and-lists",
             // Email an adult: autonomous

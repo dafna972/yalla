@@ -30,7 +30,7 @@ import java.util.List;
  */
 public final class V1Rules {
 
-    public static final String VERSION = "v1";
+    public static final String VERSION = "v1.1";
 
     private V1Rules() {
     }
@@ -61,6 +61,10 @@ public final class V1Rules {
                 Rule.of("event-from-content", APPROVAL)
                         .withTypes(CREATE_EVENT, UPDATE_OWN_EVENT).withProvenances(EXTERNAL_CONTENT),
 
+                // A task, list item or routine that came from forwarded mail is planted content
+                // until an adult confirms it (ADR 0019). Events from content already need approval.
+                Rule.of("task-from-content", APPROVAL)
+                        .withTypes(WRITE_TASK, WRITE_SHOPPING_LIST, WRITE_ROUTINE).withProvenances(EXTERNAL_CONTENT),
                 Rule.of("tasks-and-lists", AUTONOMOUS)
                         .withTypes(WRITE_TASK, WRITE_SHOPPING_LIST, WRITE_ROUTINE).withRecipients(NONE),
                 Rule.of("save-to-drive", AUTONOMOUS)
