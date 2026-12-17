@@ -24,11 +24,16 @@ import yalla.policy.Provenance;
  * <pre>
  * {
  *   "facts":            [{"text", "source"}],
- *   "events":           [{"title", "date": "YYYY-MM-DD", "startTime"?: "HH:MM", "location"?, "source"}],
- *   "tasks":            [{"title", "dueDate"?: "YYYY-MM-DD", "source"}],
+ *   "events":           [{"title", "date": "YYYY-MM-DD", "dateText", "startTime"?: "HH:MM", "location"?, "source"}],
+ *   "tasks":            [{"title", "dueDate"?: "YYYY-MM-DD", "dueDateText"?, "source"}],
  *   "candidateActions": [{"type": ActionType, "description", "source"}]
  * }
  * </pre>
+ *
+ * <p>A resolved date must come with the words it was resolved from ("dateText", quoted from the
+ * message), and must fall within {@link #MAX_DAYS_BEFORE} days before or {@link #MAX_DAYS_AFTER}
+ * days after the day the message was received. The check cannot prove the date is right, only that
+ * it is plausible; see ADR 0014.
  */
 public final class ExtractionParser {
 
@@ -36,23 +41,29 @@ public final class ExtractionParser {
     static final int MAX_ITEMS = 20;
     static final int MAX_TITLE = 200;
     static final int MAX_TEXT = 300;
+    static final int MAX_DAYS_BEFORE = 30;
+    static final int MAX_DAYS_AFTER = 366;
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Set<String> TOP_LEVEL = Set.of("facts", "events", "tasks", "candidateActions");
 
     private final List<String> errors = new ArrayList<>();
     private final String normalizedSource;
+    private final LocalDate receivedOn;
 
-    private ExtractionParser(String sourceText) {
+    private ExtractionParser(String sourceText, LocalDate receivedOn) {
         this.normalizedSource = normalizeSpace(sourceText);
+        this.receivedOn = receivedOn;
     }
 
     /**
      * @param output     the model's raw output
      * @param sourceText the message text the model read; every "source" must quote it
+     * @param receivedOn the day the message was received, in the school's time zone
      */
-    public static ExtractionResult parse(String output, String sourceText, Provenance provenance) {
-        return new ExtractionParser(sourceText).run(output, provenance);
+    public static ExtractionResult parse(String output, String sourceText, LocalDate receivedOn,
+                                         Provenance provenance) {
+        return new ExtractionParser(sourceText, receivedOn).run(output, provenance);
     }
 
     private ExtractionResult run(String output, Provenance provenance) {
@@ -119,10 +130,10 @@ public final class ExtractionParser {
     }
 
     private Extraction.Event event(JsonNode item, String path) {
-        checkFields(item, path, Set.of("title", "date", "startTime", "location", "source"),
+        checkFields(item, path, Set.of("title", "date", "dateText", "startTime", "location", "source"),
                 Set.of("title", "date", "source"));
         UntrustedText title = text(item, path, "title", MAX_TITLE);
-        Optional<LocalDate> date = item.has("date") ? date(item.get("date"), path + ".date") : Optional.empty();
+        Optional<LocalDate> date = resolvedDate(item, path, "date", "dateText");
         Optional<LocalTime> startTime = optional(item, "startTime").flatMap(n -> time(n, path + ".startTime"));
         Optional<UntrustedText> location = optional(item, "location").map(n -> text(item, path, "location", MAX_TITLE));
         UntrustedText source = source(item, path);
@@ -133,11 +144,43 @@ public final class ExtractionParser {
     }
 
     private Extraction.Task task(JsonNode item, String path) {
-        checkFields(item, path, Set.of("title", "dueDate", "source"), Set.of("title", "source"));
+        checkFields(item, path, Set.of("title", "dueDate", "dueDateText", "source"), Set.of("title", "source"));
         UntrustedText title = text(item, path, "title", MAX_TITLE);
-        Optional<LocalDate> dueDate = optional(item, "dueDate").flatMap(n -> date(n, path + ".dueDate"));
+        Optional<LocalDate> dueDate = optional(item, "dueDate").isPresent()
+                ? resolvedDate(item, path, "dueDate", "dueDateText") : Optional.empty();
         UntrustedText source = source(item, path);
         return title == null || source == null ? null : new Extraction.Task(title, dueDate, source);
+    }
+
+    /**
+     * A date the model resolved, with the words it came from. The words must be quoted from the
+     * message, and the date must be plausible for when the message arrived. Errors are recorded
+     * on the path of the date field.
+     */
+    private Optional<LocalDate> resolvedDate(JsonNode item, String path, String dateField, String textField) {
+        JsonNode node = item.get(dateField);
+        if (node == null) {
+            return Optional.empty(); // checkFields has already reported the missing field
+        }
+        Optional<LocalDate> date = date(node, path + "." + dateField);
+        if (date.isEmpty()) {
+            return date;
+        }
+        if (item.get(textField) == null) {
+            errors.add(path + "." + textField + ": missing");
+            return Optional.empty();
+        }
+        if (quoted(item, path, textField) == null) {
+            return Optional.empty();
+        }
+        LocalDate resolved = date.get();
+        if (resolved.isBefore(receivedOn.minusDays(MAX_DAYS_BEFORE))
+                || resolved.isAfter(receivedOn.plusDays(MAX_DAYS_AFTER))) {
+            errors.add(path + "." + dateField + ": outside the range around the message date ("
+                    + receivedOn.minusDays(MAX_DAYS_BEFORE) + " to " + receivedOn.plusDays(MAX_DAYS_AFTER) + ")");
+            return Optional.empty();
+        }
+        return date;
     }
 
     private Extraction.CandidateAction candidateAction(JsonNode item, String path) {
@@ -196,10 +239,14 @@ public final class ExtractionParser {
         return new UntrustedText(value);
     }
 
-    /** The excerpt must appear in the message (ignoring whitespace differences), so no source is invented. */
     private UntrustedText source(JsonNode item, String path) {
-        JsonNode node = item.get("source");
-        String fieldPath = path + ".source";
+        return quoted(item, path, "source");
+    }
+
+    /** The excerpt must appear in the message (ignoring whitespace differences), so no source is invented. */
+    private UntrustedText quoted(JsonNode item, String path, String name) {
+        JsonNode node = item.get(name);
+        String fieldPath = path + "." + name;
         if (node == null) {
             return null;
         }

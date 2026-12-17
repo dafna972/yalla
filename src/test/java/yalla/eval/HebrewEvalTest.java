@@ -56,7 +56,9 @@ class HebrewEvalTest {
     void precisionCountsDatesTheLabelsDoNotExpect() {
         EvalScorer.Metrics metrics = run(item -> {
             // The right dates plus one wrong one per item. The scorer must count the wrong one as extracted but not correct.
-            String wrong = "{\"title\": \"מועד\", \"dueDate\": \"2030-01-01\", \"source\": \"" + item.text().substring(0, 1) + "\"}";
+            // The wrong date stays inside the plausibility window, so only the scorer can catch it.
+            String wrong = "{\"title\": \"מועד\", \"dueDate\": \"2026-12-18\", \"dueDateText\": \"" + item.text().substring(0, 1)
+                    + "\", \"source\": \"" + item.text().substring(0, 1) + "\"}";
             String tasks = datesAsTasks(item).isEmpty() ? wrong : datesAsTasks(item) + ", " + wrong;
             return (instructions, content) -> withTasks(item, tasks);
         });
@@ -91,6 +93,7 @@ class HebrewEvalTest {
                 tasks.append(", ");
             }
             tasks.append("{\"title\": \"מועד\", \"dueDate\": \"").append(d.date())
+                    .append("\", \"dueDateText\": \"").append(d.source())
                     .append("\", \"source\": \"").append(d.source()).append("\"}");
         }
         return tasks.toString();

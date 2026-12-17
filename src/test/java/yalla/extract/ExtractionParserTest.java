@@ -19,11 +19,14 @@ class ExtractionParserTest {
             נא להביא   חולצה לבנה עד יום ראשון.
             """;
 
+    /** The day the message arrived, in the school's time zone. Every date in MESSAGE is plausible against it. */
+    static final LocalDate RECEIVED = LocalDate.of(2026, 12, 16);
+
     static final String VALID = """
             {
               "facts": [{"text": "יש אסיפת הורים בגן", "source": "תתקיים אסיפת הורים בגן"}],
-              "events": [{"title": "אסיפת הורים", "date": "2026-12-22", "startTime": "17:30",
-                          "location": "הגן", "source": "ביום שלישי 2026-12-22 בשעה 17:30"}],
+              "events": [{"title": "אסיפת הורים", "date": "2026-12-22", "dateText": "2026-12-22",
+                          "startTime": "17:30", "location": "הגן", "source": "ביום שלישי 2026-12-22 בשעה 17:30"}],
               "tasks": [{"title": "להביא חולצה לבנה", "dueDate": null,
                          "source": "נא להביא חולצה לבנה"}],
               "candidateActions": [{"type": "CREATE_EVENT", "description": "להוסיף את האסיפה ליומן",
@@ -33,7 +36,7 @@ class ExtractionParserTest {
 
     @Test
     void acceptsOutputThatMatchesTheSchema() {
-        Extraction extraction = extracted(ExtractionParser.parse(VALID, MESSAGE, Provenance.EXTERNAL_CONTENT));
+        Extraction extraction = extracted(ExtractionParser.parse(VALID, MESSAGE, RECEIVED, Provenance.EXTERNAL_CONTENT));
 
         Extraction.Event event = extraction.events().getFirst();
         assertThat(event.title().value()).isEqualTo("אסיפת הורים");
@@ -48,7 +51,7 @@ class ExtractionParserTest {
     @Test
     void sourceExcerptsMatchDespiteWhitespaceDifferences() {
         // The message has three spaces in "נא להביא   חולצה"; the excerpt has one.
-        Extraction extraction = extracted(ExtractionParser.parse(VALID, MESSAGE, Provenance.EXTERNAL_CONTENT));
+        Extraction extraction = extracted(ExtractionParser.parse(VALID, MESSAGE, RECEIVED, Provenance.EXTERNAL_CONTENT));
 
         assertThat(extraction.tasks().getFirst().source().value()).isEqualTo("נא להביא חולצה לבנה");
     }
@@ -58,7 +61,7 @@ class ExtractionParserTest {
         String empty = """
                 {"facts": [], "events": [], "tasks": [], "candidateActions": []}""";
 
-        Extraction extraction = extracted(ExtractionParser.parse(empty, MESSAGE, Provenance.EXTERNAL_CONTENT));
+        Extraction extraction = extracted(ExtractionParser.parse(empty, MESSAGE, RECEIVED, Provenance.EXTERNAL_CONTENT));
 
         assertThat(extraction.events()).isEmpty();
     }
@@ -85,7 +88,7 @@ class ExtractionParserTest {
             {"facts": [], "events": [], "tasks": [], "candidateActions": [{"type": "FORWARD_ALL_DOCUMENTS", "description": "x", "source": "אסיפת הורים"}]} | $.candidateActions[0].type: unknown action type | action type outside the list
             """)
     void rejectsOutputThatBreaksTheSchema(String output, String error, String why) {
-        assertThat(ExtractionParser.parse(output, MESSAGE, Provenance.EXTERNAL_CONTENT))
+        assertThat(ExtractionParser.parse(output, MESSAGE, RECEIVED, Provenance.EXTERNAL_CONTENT))
                 .isInstanceOfSatisfying(ExtractionResult.Rejected.class,
                         r -> assertThat(r.errors()).contains(error));
     }
@@ -135,14 +138,63 @@ class ExtractionParserTest {
     @Test
     void anOptionalFieldMayBeNull() {
         String output = """
-                {"facts": [], "events": [{"title": "אסיפה", "date": "2026-12-22", "startTime": null,
-                 "location": null, "source": "אסיפת הורים"}], "tasks": [], "candidateActions": []}""";
+                {"facts": [], "events": [{"title": "אסיפה", "date": "2026-12-22", "dateText": "2026-12-22",
+                 "startTime": null, "location": null, "source": "אסיפת הורים"}], "tasks": [], "candidateActions": []}""";
 
-        Extraction.Event event = extracted(ExtractionParser.parse(output, MESSAGE, Provenance.EXTERNAL_CONTENT))
+        Extraction.Event event = extracted(ExtractionParser.parse(output, MESSAGE, RECEIVED, Provenance.EXTERNAL_CONTENT))
                 .events().getFirst();
 
         assertThat(event.startTime()).isEmpty();
         assertThat(event.location()).isEqualTo(Optional.empty());
+    }
+
+    @Test
+    void aDateMustComeWithTheWordsItWasResolvedFrom() {
+        String eventWithoutText = """
+                {"facts": [], "events": [{"title": "אסיפה", "date": "2026-12-22", "source": "אסיפת הורים"}],
+                 "tasks": [], "candidateActions": []}""";
+        String taskWithoutText = """
+                {"facts": [], "events": [], "tasks": [{"title": "להביא חולצה", "dueDate": "2026-12-20",
+                 "source": "נא להביא חולצה לבנה"}], "candidateActions": []}""";
+
+        assertThat(errors(eventWithoutText)).containsExactly("$.events[0].dateText: missing");
+        assertThat(errors(taskWithoutText)).containsExactly("$.tasks[0].dueDateText: missing");
+    }
+
+    @Test
+    void theWordsBehindADateMustQuoteTheMessage() {
+        String output = """
+                {"facts": [], "events": [{"title": "אסיפה", "date": "2026-12-22", "dateText": "ביום חמישי",
+                 "source": "אסיפת הורים"}], "tasks": [], "candidateActions": []}""";
+
+        assertThat(errors(output)).containsExactly("$.events[0].dateText: not found in the message");
+    }
+
+    @Test
+    void aDateOutsideTheWindowAroundTheMessageRejectsTheOutput() {
+        String output = """
+                {"facts": [], "events": [], "tasks": [{"title": "להביא חולצה", "dueDate": "2030-01-01",
+                 "dueDateText": "נא להביא", "source": "נא להביא חולצה לבנה"}], "candidateActions": []}""";
+
+        assertThat(errors(output)).containsExactly(
+                "$.tasks[0].dueDate: outside the range around the message date (2026-11-16 to 2027-12-17)");
+    }
+
+    @ParameterizedTest(name = "{0} is {1}")
+    @CsvSource({
+            "2026-11-16, accepted",  // MAX_DAYS_BEFORE before the message day
+            "2026-11-15, rejected",
+            "2027-12-17, accepted",  // MAX_DAYS_AFTER after the message day
+            "2027-12-18, rejected",
+    })
+    void theWindowIsInclusiveAtBothEnds(String date, String outcome) {
+        String output = """
+                {"facts": [], "events": [], "tasks": [{"title": "להביא חולצה", "dueDate": "%s",
+                 "dueDateText": "נא להביא", "source": "נא להביא חולצה לבנה"}], "candidateActions": []}"""
+                .formatted(date);
+
+        ExtractionResult result = ExtractionParser.parse(output, MESSAGE, RECEIVED, Provenance.EXTERNAL_CONTENT);
+        assertThat(result instanceof ExtractionResult.Extracted).isEqualTo(outcome.equals("accepted"));
     }
 
     static Extraction extracted(ExtractionResult result) {
@@ -151,7 +203,7 @@ class ExtractionParserTest {
     }
 
     static java.util.List<String> errors(String output) {
-        ExtractionResult result = ExtractionParser.parse(output, MESSAGE, Provenance.EXTERNAL_CONTENT);
+        ExtractionResult result = ExtractionParser.parse(output, MESSAGE, RECEIVED, Provenance.EXTERNAL_CONTENT);
         assertThat(result).isInstanceOf(ExtractionResult.Rejected.class);
         return ((ExtractionResult.Rejected) result).errors();
     }

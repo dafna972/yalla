@@ -45,6 +45,23 @@ class QuarantinedReaderTest {
         assertThat(model.instructions).doesNotContain("אסיפת הורים");
     }
 
+    /**
+     * The model gets the day the message arrived, in the school's time zone, as trusted instructions.
+     * 2026-12-14 22:30 UTC is already Tuesday in Jerusalem (UTC+2 in winter), so the day must come from the zone.
+     */
+    @Test
+    void givesTheModelTheReceiveDayInTheSchoolsTimeZoneAsTrustedContext() {
+        FakeModel model = new FakeModel("""
+                {"facts": [], "events": [], "tasks": [], "candidateActions": []}""");
+        InboundMessage lateUtc = new InboundMessage("gmail", "msg-0002", "thread-0002", "parent.a@example.com",
+                "שלום", "הודעה", List.of(), Instant.parse("2026-12-14T22:30:00Z"));
+
+        new QuarantinedReader(model).read(lateUtc);
+
+        assertThat(model.instructions).contains("received on Tuesday 2026-12-15 (Asia/Jerusalem)");
+        assertThat(model.content).doesNotContain("2026-12-15");
+    }
+
     @Test
     void theSubjectCountsAsASource() {
         FakeModel model = new FakeModel("""
