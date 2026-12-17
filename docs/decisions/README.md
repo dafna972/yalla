@@ -20,6 +20,7 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0014](0014-date-resolution-against-receive-day.md) | Relative dates are resolved against the receive day, with the quoted words and a plausibility window | 5 |
 | [0015](0015-eval-tiers-and-recorded-replay.md) | Eval tiers: synthetic replay in CI, real items measured locally, gate on the point estimate with its interval | 7 |
 | [0016](0016-model-resolves-dates-code-checks-them.md) | The model resolves relative dates and code only checks them, until real measurements say otherwise | 5 |
+| [0017](0017-one-retry-with-parser-errors.md) | A rejected extraction gets one retry, with the parser's errors and nothing else | 5 |
 
 Template for a new record:
 
