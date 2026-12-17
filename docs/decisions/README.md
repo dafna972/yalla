@@ -33,6 +33,7 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0027](0027-outbox-guard-recipients-are-the-adults.md) | The outbox refuses any email that is not addressed only to the adults, and fails closed | 8 |
 | [0028](0028-candidate-router-counts-every-drop.md) | Candidate actions go through the router, and every one that does not run is counted | 8 |
 | [0029](0029-calendar-events-from-the-only-timed-event.md) | A planned event goes to the calendar only when the message holds exactly one timed event | 8 |
+| [0030](0030-claude-adapter-structured-output-and-breaker.md) | The Claude adapter sends no tools, constrains output with the extraction schema, and stops calling after repeated failures | 8 |
 
 Template for a new record:
 

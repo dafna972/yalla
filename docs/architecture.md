@@ -122,7 +122,7 @@ Decision record: [ADR 0011](decisions/0011-approval-lifecycle.md).
 
 ## Quarantined extraction (`extract`)
 
-`QuarantinedReader` sends a message's subject and text to the model as quoted, untrusted data, through `ExtractionModel`: text in, text out, with no way to pass tools. `ExtractionParser` accepts only output that matches the schema (facts, events, tasks, candidate actions), with length and count limits, and every item must quote the message word for word. One error rejects the whole output. Free text stays `UntrustedText`, and provenance is set by code to external content, never by the model. A candidate action is only a suggestion: the permission engine decides.
+`QuarantinedReader` sends a message's subject and text to the model as quoted, untrusted data, through `ExtractionModel`: text in, text out, with no way to pass tools. `ExtractionParser` accepts only output that matches the schema (facts, events, tasks, candidate actions), with length and count limits, and every item must quote the message word for word. One error rejects the whole output. Free text stays `UntrustedText`, and provenance is set by code to external content, never by the model. A candidate action is only a suggestion: the permission engine decides. The Claude adapter constrains the output to the extraction schema and stops calling after repeated failures (ADR 0030).
 
 ## Permission engine (`policy`)
 

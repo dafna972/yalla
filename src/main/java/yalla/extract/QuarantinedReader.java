@@ -86,14 +86,15 @@ public class QuarantinedReader {
         String inputHash = LlmCall.hash(instructions + "\n" + content);
         int inputChars = instructions.length() + content.length();
         budget.beforeCall(inputChars);
-        String output;
+        ExtractionModel.ModelReply reply;
         try {
-            output = model.extract(instructions, content);
+            reply = model.reply(instructions, content);
         } catch (RuntimeException e) {
             sink.record(new LlmCall(messageId, attemptNo, modelId, PROMPT_VERSION, inputHash, null,
                     inputChars, null, millisSince(start), LlmCall.Outcome.ERROR, java.util.List.of()));
             throw e;
         }
+        String output = reply.text();
         ExtractionResult result = ExtractionParser.parse(output, text, receivedOn, provenance);
         boolean rejected = result instanceof ExtractionResult.Rejected;
         java.util.List<String> errors = rejected
@@ -101,7 +102,9 @@ public class QuarantinedReader {
                 : java.util.List.of();
         sink.record(new LlmCall(messageId, attemptNo, modelId, PROMPT_VERSION, inputHash, LlmCall.hash(output),
                 inputChars, output.length(), millisSince(start),
-                rejected ? LlmCall.Outcome.REJECTED : LlmCall.Outcome.OK, errors));
+                rejected ? LlmCall.Outcome.REJECTED : LlmCall.Outcome.OK, errors,
+                reply.inputTokens().map(Long::intValue).orElse(null),
+                reply.outputTokens().map(Long::intValue).orElse(null)));
         return result;
     }
 

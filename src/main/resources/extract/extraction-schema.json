@@ -1,0 +1,62 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["facts", "events", "tasks", "candidateActions"],
+  "properties": {
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "source"],
+        "properties": {
+          "text": {"type": "string"},
+          "source": {"type": "string"}
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "date", "dateText", "source"],
+        "properties": {
+          "title": {"type": "string"},
+          "date": {"type": "string"},
+          "dateText": {"type": "string"},
+          "startTime": {"type": "string"},
+          "location": {"type": "string"},
+          "source": {"type": "string"}
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "source"],
+        "properties": {
+          "title": {"type": "string"},
+          "dueDate": {"type": "string"},
+          "dueDateText": {"type": "string"},
+          "source": {"type": "string"}
+        }
+      }
+    },
+    "candidateActions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "description", "source"],
+        "properties": {
+          "type": {"type": "string", "enum": ["WRITE_TASK", "WRITE_SHOPPING_LIST", "WRITE_ROUTINE", "SEND_EMAIL", "DRAFT_EMAIL", "CREATE_EVENT", "UPDATE_OWN_EVENT", "UPDATE_OTHER_EVENT", "EDIT_RECURRING_SERIES", "DELETE_EVENT", "SAVE_TO_DRIVE", "UPDATE_PROFILE", "PAYMENT", "PURCHASE", "TRANSFER", "AGREE_TO_FINANCIAL_TERMS", "SIGN"]},
+          "description": {"type": "string"},
+          "source": {"type": "string"}
+        }
+      }
+    }
+  }
+}

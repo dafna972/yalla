@@ -50,9 +50,11 @@ public class LlmCallStore implements LlmCallSink {
     public void record(LlmCall call) {
         jdbc.sql("""
                         insert into llm_call (message_id, attempt, model, prompt_version, input_hash, output_hash,
-                                              input_chars, output_chars, latency_ms, outcome, error_messages)
+                                              input_chars, output_chars, latency_ms, outcome, error_messages,
+                                              input_tokens, output_tokens)
                         values (:messageId, :attempt, :model, :promptVersion, :inputHash, cast(:outputHash as text),
-                                :inputChars, cast(:outputChars as int), :latencyMs, :outcome, :errors)
+                                :inputChars, cast(:outputChars as int), :latencyMs, :outcome, :errors,
+                                cast(:inputTokens as int), cast(:outputTokens as int))
                         """)
                 .param("messageId", call.messageId())
                 .param("attempt", call.attempt())
@@ -65,6 +67,8 @@ public class LlmCallStore implements LlmCallSink {
                 .param("latencyMs", call.latencyMs())
                 .param("outcome", call.outcome().name().toLowerCase(java.util.Locale.ROOT))
                 .param("errors", String.join("\n", call.errors()))
+                .param("inputTokens", call.inputTokens())
+                .param("outputTokens", call.outputTokens())
                 .update();
     }
 }
