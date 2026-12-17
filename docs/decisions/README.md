@@ -35,6 +35,7 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0029](0029-calendar-events-from-the-only-timed-event.md) | A planned event goes to the calendar only when the message holds exactly one timed event | 8 |
 | [0030](0030-claude-adapter-structured-output-and-breaker.md) | The Claude adapter sends no tools, constrains output with the extraction schema, and stops calling after repeated failures | 8 |
 | [0031](0031-rejection-notice-to-the-adults.md) | A rejected message gets a fixed notice to the two adults, in its own thread | 8 |
+| [0032](0032-provenance-recorded-on-approval-requests.md) | Every outbox action records its provenance, and the approval metrics split by it | 8 |
 
 Template for a new record:
 

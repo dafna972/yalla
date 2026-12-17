@@ -41,6 +41,22 @@ class ApprovalMetricsTest {
         jdbc.sql("delete from outbox_action").update();
     }
 
+    @Test
+    void theMetricsSplitByWhereTheRequestCameFrom() {
+        approvals.addAwaitingApproval("gmail", "{\"action\":\"own\"}", false, "thread-own", T0,
+                yalla.policy.Provenance.ADULT_INSTRUCTION);
+        approvals.addAwaitingApproval("gmail", "{\"action\":\"forwarded\"}", false, "thread-fwd", T0,
+                yalla.policy.Provenance.EXTERNAL_CONTENT);
+        approvals.addAwaitingApproval("gmail", "{\"action\":\"forwarded2\"}", false, "thread-fwd2", T0,
+                yalla.policy.Provenance.EXTERNAL_CONTENT);
+
+        var split = metrics.byProvenance(T0.minusSeconds(60), T0.plusSeconds(60));
+
+        assertThat(split).extracting(ApprovalMetrics.ByProvenance::provenance, ApprovalMetrics.ByProvenance::requests)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("ADULT_INSTRUCTION", 1L),
+                        org.assertj.core.groups.Tuple.tuple("EXTERNAL_CONTENT", 2L));
+    }
+
     private long request(String name, Instant at) {
         return approvals.addAwaitingApproval("gmail", "{\"action\":\"" + name + "\"}", false, "thread-" + name, at);
     }

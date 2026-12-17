@@ -69,10 +69,11 @@ public class ApprovalService {
                     throw new IllegalStateException("external sends are never autonomous in V1");
                 }
                 yield new Submission(Outcome.AUTONOMOUS,
-                        Optional.of(outbox.addApproved(channel, payloadJson, now)));
+                        Optional.of(outbox.addApproved(channel, payloadJson, now, action.provenance())));
             }
             case APPROVAL -> new Submission(Outcome.APPROVAL,
-                    Optional.of(approvals.addAwaitingApproval(channel, payloadJson, leavesFamily, threadId, now)));
+                    Optional.of(approvals.addAwaitingApproval(channel, payloadJson, leavesFamily, threadId, now,
+                            action.provenance())));
         };
     }
 

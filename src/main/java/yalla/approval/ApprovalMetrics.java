@@ -2,6 +2,7 @@ package yalla.approval;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -31,10 +32,41 @@ public class ApprovalMetrics {
                           Optional<Double> approvalRate, Optional<Double> medianSeconds, Optional<Double> p90Seconds) {
     }
 
+    /**
+     * One provenance's requests and outcomes (ADR 0032). {@code provenance} is {@code NONE} for rows that
+     * have no recorded source, such as rows from before V8.
+     */
+    public record ByProvenance(String provenance, long requests, long approved, long rejected, long expired) {
+    }
+
     private final JdbcClient jdbc;
 
     public ApprovalMetrics(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    /**
+     * The same counts split by where the request came from (ADR 0032). This is what shows whether a change to
+     * the rules (ADR 0020) changed how often adults are asked, for each source separately.
+     */
+    public List<ByProvenance> byProvenance(Instant since, Instant until) {
+        return jdbc.sql("""
+                        select coalesce(provenance, 'NONE')                          as provenance,
+                               count(*)                                              as requests,
+                               count(*) filter (where approved_at is not null)       as approved,
+                               count(*) filter (where status = 'REJECTED')           as rejected,
+                               count(*) filter (where status = 'EXPIRED')            as expired
+                          from outbox_action
+                         where approval_expires_at is not null
+                           and requested_at >= :since and requested_at < :until
+                         group by 1
+                         order by 1
+                        """)
+                .param("since", Timestamp.from(since))
+                .param("until", Timestamp.from(until))
+                .query((rs, row) -> new ByProvenance(rs.getString("provenance"), rs.getLong("requests"),
+                        rs.getLong("approved"), rs.getLong("rejected"), rs.getLong("expired")))
+                .list();
     }
 
     /** Requests asked for in {@code [since, until)}. Rows from before V6 have no request time and are not counted. */

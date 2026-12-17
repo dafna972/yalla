@@ -10,6 +10,7 @@ import java.util.HexFormat;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import yalla.policy.Provenance;
 
 /**
  * The approval transitions in Postgres. Each one is a conditional update: it applies only
@@ -40,14 +41,21 @@ public class ApprovalStore {
 
     public long addAwaitingApproval(String channel, String payloadJson, boolean external,
                                     String threadId, Instant now) {
+        return addAwaitingApproval(channel, payloadJson, external, threadId, now, null);
+    }
+
+    /** As above, recording where the request came from (ADR 0032). */
+    public long addAwaitingApproval(String channel, String payloadJson, boolean external,
+                                    String threadId, Instant now, Provenance provenance) {
         return jdbc.sql("""
                         insert into outbox_action
                             (channel, payload, status, external, payload_hash, thread_id, approval_expires_at,
-                             requested_at)
+                             requested_at, provenance)
                         values (:channel, cast(:payload as jsonb), 'AWAITING_APPROVAL', :external,
-                                :hash, :thread, :expires, :requested)
+                                :hash, :thread, :expires, :requested, :provenance)
                         returning id
                         """)
+                .param("provenance", provenance == null ? null : provenance.name())
                 .param("channel", channel)
                 .param("payload", payloadJson)
                 .param("external", external)

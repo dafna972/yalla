@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import yalla.policy.Provenance;
 
 /**
  * The outbox state machine in Postgres. Each transition is one conditional update
@@ -30,14 +31,23 @@ public class OutboxStore {
 
     /** Adds an action that needs no approval (autonomous). {@code now} is when it was approved. */
     public long addApproved(String channel, String payloadJson, Instant now) {
+        return addApproved(channel, payloadJson, now, null);
+    }
+
+    /**
+     * As above, with where the action came from (ADR 0032). A null provenance is Yalla's own status reply
+     * (ADR 0031), which has no adult or external source.
+     */
+    public long addApproved(String channel, String payloadJson, Instant now, Provenance provenance) {
         return jdbc.sql("""
-                        insert into outbox_action (channel, payload, approved_at)
-                        values (:channel, cast(:payload as jsonb), :now)
+                        insert into outbox_action (channel, payload, approved_at, provenance)
+                        values (:channel, cast(:payload as jsonb), :now, :provenance)
                         returning id
                         """)
                 .param("channel", channel)
                 .param("payload", payloadJson)
                 .param("now", Timestamp.from(now))
+                .param("provenance", provenance == null ? null : provenance.name())
                 .query(Long.class)
                 .single();
     }
