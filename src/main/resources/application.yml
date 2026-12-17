@@ -13,6 +13,11 @@ yalla:
     chars-per-token: ${YALLA_LLM_CHARS_PER_TOKEN:2}
     # Largest input one call may send (spec §14: per-job token limit, here in characters).
     max-input-chars: ${YALLA_LLM_MAX_INPUT_CHARS:20000}
+    # Longest a single model call may take before it is abandoned (ADR 0023).
+    call-timeout-seconds: ${YALLA_LLM_CALL_TIMEOUT_SECONDS:60}
+    # Lease for an LLM job. Must be longer than the call timeout, so a slow call cannot expire the lease
+    # and run the job twice (ADR 0023). Placeholder until measured latency is available.
+    job-lease-seconds: ${YALLA_LLM_JOB_LEASE_SECONDS:120}
 
 spring:
   application:

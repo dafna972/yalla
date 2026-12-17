@@ -26,6 +26,7 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0020](0020-own-words-from-the-message-shape.md) | A direct mail from an adult is the adult's own words; a forward, a quote or an attachment is external | 5 |
 | [0021](0021-llm-call-lineage.md) | Every model call is recorded as lineage, with hashes and no content | 5 |
 | [0022](0022-llm-cost-and-call-limits.md) | Model calls are limited by a daily and monthly spend guard; retries and leases are sized for the model | 5 |
+| [0023](0023-llm-job-lease.md) | An LLM job's lease is 120 seconds, and it must be longer than the 60-second call timeout | 5 |
 
 Template for a new record:
 
