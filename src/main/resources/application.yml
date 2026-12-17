@@ -2,6 +2,17 @@ yalla:
   # The only addresses allowed to approve, cancel, stop or resume. Empty by default, so nobody
   # can decide until the family sets it. Set through the environment, never committed.
   adults: ${YALLA_ADULTS:}
+  llm:
+    # Spend limits in USD (spec §14). They are estimates from recorded call sizes and the prices below.
+    daily-usd: ${YALLA_LLM_DAILY_USD:5}
+    monthly-usd: ${YALLA_LLM_MONTHLY_USD:50}
+    # Provider prices in USD per million tokens. Set when the model is chosen. Empty means no LLM call is allowed.
+    input-usd-per-million-tokens: ${YALLA_LLM_INPUT_USD_PER_MTOK:}
+    output-usd-per-million-tokens: ${YALLA_LLM_OUTPUT_USD_PER_MTOK:}
+    # Used only while a provider does not report token counts. Two characters per token is deliberately high for Hebrew.
+    chars-per-token: ${YALLA_LLM_CHARS_PER_TOKEN:2}
+    # Largest input one call may send (spec §14: per-job token limit, here in characters).
+    max-input-chars: ${YALLA_LLM_MAX_INPUT_CHARS:20000}
 
 spring:
   application:

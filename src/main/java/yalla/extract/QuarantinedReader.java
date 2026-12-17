@@ -35,19 +35,26 @@ public class QuarantinedReader {
     private final ExtractionModel model;
     private final String modelId;
     private final LlmCallSink sink;
+    private final CallBudget budget;
 
     public QuarantinedReader(ExtractionModel model) {
-        this(model, "unrecorded", LlmCallSink.NONE);
+        this(model, "unrecorded", LlmCallSink.NONE, CallBudget.UNLIMITED);
+    }
+
+    public QuarantinedReader(ExtractionModel model, String modelId, LlmCallSink sink) {
+        this(model, modelId, sink, CallBudget.UNLIMITED);
     }
 
     /**
      * @param modelId the provider's model ID, recorded with each call's lineage (ADR 0021)
      * @param sink    receives one lineage record per model call
+     * @param budget  checked before every call; a refusal stops the call before anything is sent (ADR 0022)
      */
-    public QuarantinedReader(ExtractionModel model, String modelId, LlmCallSink sink) {
+    public QuarantinedReader(ExtractionModel model, String modelId, LlmCallSink sink, CallBudget budget) {
         this.model = model;
         this.modelId = modelId;
         this.sink = sink;
+        this.budget = budget;
     }
 
     /**
@@ -78,6 +85,7 @@ public class QuarantinedReader {
         long start = System.nanoTime();
         String inputHash = LlmCall.hash(instructions + "\n" + content);
         int inputChars = instructions.length() + content.length();
+        budget.beforeCall(inputChars);
         String output;
         try {
             output = model.extract(instructions, content);
