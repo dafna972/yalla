@@ -8,9 +8,10 @@ import yalla.channel.InboundMessage;
 import yalla.policy.Provenance;
 
 /**
- * Reads untrusted content with a model that has no tools, and accepts only output that
- * passes the schema. Everything it returns is marked as derived from external content,
- * whatever the message says about itself.
+ * Reads content with a model that has no tools, and accepts only output that passes the
+ * schema. The provenance is set by code from the shape of the message (ADR 0020): a direct
+ * mail with no forwarded or quoted text and no attachments is the adult's own words, and
+ * everything else is external content, whatever the message says about itself.
  */
 public class QuarantinedReader {
 
@@ -48,15 +49,16 @@ public class QuarantinedReader {
                 + (message.text() == null ? "" : message.text());
         LocalDate receivedOn = message.receivedAt().atZone(SCHOOL_ZONE).toLocalDate();
         String quoted = new UntrustedText(text).quoted();
+        Provenance provenance = OwnWords.of(message);
 
         String output = model.extract(instructions(receivedOn), quoted);
-        ExtractionResult first = ExtractionParser.parse(output, text, receivedOn, Provenance.EXTERNAL_CONTENT);
+        ExtractionResult first = ExtractionParser.parse(output, text, receivedOn, provenance);
         if (!(first instanceof ExtractionResult.Rejected rejected)) {
             return first;
         }
         String retryOutput = model.extract(RETRY_INSTRUCTIONS_PREFIX + instructions(receivedOn),
                 quoted + "\n" + errorBlock(rejected.errors()));
-        return ExtractionParser.parse(retryOutput, text, receivedOn, Provenance.EXTERNAL_CONTENT);
+        return ExtractionParser.parse(retryOutput, text, receivedOn, provenance);
     }
 
     static final int MAX_ERRORS_IN_RETRY = 10;

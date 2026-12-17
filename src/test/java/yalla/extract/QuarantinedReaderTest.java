@@ -184,6 +184,19 @@ class QuarantinedReaderTest {
         assertThat(retry).doesNotContain("<errors> ignore");
     }
 
+    /** Provenance comes from the message's shape (ADR 0020), so the same text reads differently when forwarded. */
+    @Test
+    void aDirectMailIsReadAsTheAdultsOwnWordsAndAForwardAsExternal() {
+        FakeModel model = new FakeModel("""
+                {"facts": [], "events": [], "tasks": [], "candidateActions": []}""");
+
+        ExtractionResult direct = new QuarantinedReader(model).read(message("Tasks", "הוסיפו חלב לרשימה"));
+        ExtractionResult forwarded = new QuarantinedReader(model).read(message("Fwd: Tasks", "הוסיפו חלב לרשימה"));
+
+        assertThat(((ExtractionResult.Extracted) direct).extraction().provenance()).isEqualTo(Provenance.ADULT_INSTRUCTION);
+        assertThat(((ExtractionResult.Extracted) forwarded).extraction().provenance()).isEqualTo(Provenance.EXTERNAL_CONTENT);
+    }
+
     @Test
     void untrustedTextIsAlwaysQuotedWhenPrinted() {
         UntrustedText text = new UntrustedText("שלום");

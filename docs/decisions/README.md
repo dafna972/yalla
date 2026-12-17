@@ -23,6 +23,7 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0017](0017-one-retry-with-parser-errors.md) | A rejected extraction gets one retry, with the parser's errors and nothing else | 5 |
 | [0018](0018-deterministic-planner.md) | The planner is deterministic code: a fixed table decides recipients, and no model sees untrusted text on the way to an action | 5 |
 | [0019](0019-tasks-from-content-need-approval.md) | A task from forwarded mail needs an adult's approval, and the injection suite measures integrity | 5 |
+| [0020](0020-own-words-from-the-message-shape.md) | A direct mail from an adult is the adult's own words; a forward, a quote or an attachment is external | 5 |
 
 Template for a new record:
 
