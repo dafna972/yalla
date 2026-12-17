@@ -24,6 +24,7 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0018](0018-deterministic-planner.md) | The planner is deterministic code: a fixed table decides recipients, and no model sees untrusted text on the way to an action | 5 |
 | [0019](0019-tasks-from-content-need-approval.md) | A task from forwarded mail needs an adult's approval, and the injection suite measures integrity | 5 |
 | [0020](0020-own-words-from-the-message-shape.md) | A direct mail from an adult is the adult's own words; a forward, a quote or an attachment is external | 5 |
+| [0021](0021-llm-call-lineage.md) | Every model call is recorded as lineage, with hashes and no content | 5 |
 
 Template for a new record:
 

@@ -33,9 +33,21 @@ public class QuarantinedReader {
             "dateText" (or "dueDateText") that quotes the words the date came from.""";
 
     private final ExtractionModel model;
+    private final String modelId;
+    private final LlmCallSink sink;
 
     public QuarantinedReader(ExtractionModel model) {
+        this(model, "unrecorded", LlmCallSink.NONE);
+    }
+
+    /**
+     * @param modelId the provider's model ID, recorded with each call's lineage (ADR 0021)
+     * @param sink    receives one lineage record per model call
+     */
+    public QuarantinedReader(ExtractionModel model, String modelId, LlmCallSink sink) {
         this.model = model;
+        this.modelId = modelId;
+        this.sink = sink;
     }
 
     /**
@@ -50,15 +62,43 @@ public class QuarantinedReader {
         LocalDate receivedOn = message.receivedAt().atZone(SCHOOL_ZONE).toLocalDate();
         String quoted = new UntrustedText(text).quoted();
         Provenance provenance = OwnWords.of(message);
+        String instructions = instructions(receivedOn);
 
-        String output = model.extract(instructions(receivedOn), quoted);
-        ExtractionResult first = ExtractionParser.parse(output, text, receivedOn, provenance);
+        ExtractionResult first = attempt(message.externalId(), 1, instructions, quoted, text, receivedOn, provenance);
         if (!(first instanceof ExtractionResult.Rejected rejected)) {
             return first;
         }
-        String retryOutput = model.extract(RETRY_INSTRUCTIONS_PREFIX + instructions(receivedOn),
-                quoted + "\n" + errorBlock(rejected.errors()));
-        return ExtractionParser.parse(retryOutput, text, receivedOn, provenance);
+        return attempt(message.externalId(), 2, RETRY_INSTRUCTIONS_PREFIX + instructions,
+                quoted + "\n" + errorBlock(rejected.errors()), text, receivedOn, provenance);
+    }
+
+    /** One model call and its parse, recorded as lineage whatever the outcome (ADR 0021). */
+    private ExtractionResult attempt(String messageId, int attemptNo, String instructions, String content,
+                                     String text, LocalDate receivedOn, Provenance provenance) {
+        long start = System.nanoTime();
+        String inputHash = LlmCall.hash(instructions + "\n" + content);
+        int inputChars = instructions.length() + content.length();
+        String output;
+        try {
+            output = model.extract(instructions, content);
+        } catch (RuntimeException e) {
+            sink.record(new LlmCall(messageId, attemptNo, modelId, PROMPT_VERSION, inputHash, null,
+                    inputChars, null, millisSince(start), LlmCall.Outcome.ERROR, java.util.List.of()));
+            throw e;
+        }
+        ExtractionResult result = ExtractionParser.parse(output, text, receivedOn, provenance);
+        boolean rejected = result instanceof ExtractionResult.Rejected;
+        java.util.List<String> errors = rejected
+                ? ((ExtractionResult.Rejected) result).errors().stream().map(QuarantinedReader::clean).toList()
+                : java.util.List.of();
+        sink.record(new LlmCall(messageId, attemptNo, modelId, PROMPT_VERSION, inputHash, LlmCall.hash(output),
+                inputChars, output.length(), millisSince(start),
+                rejected ? LlmCall.Outcome.REJECTED : LlmCall.Outcome.OK, errors));
+        return result;
+    }
+
+    private static long millisSince(long startNanos) {
+        return (System.nanoTime() - startNanos) / 1_000_000;
     }
 
     static final int MAX_ERRORS_IN_RETRY = 10;
@@ -76,14 +116,14 @@ public class QuarantinedReader {
      */
     static String errorBlock(java.util.List<String> errors) {
         StringBuilder block = new StringBuilder("<errors>\n");
-        errors.stream().limit(MAX_ERRORS_IN_RETRY).forEach(error -> {
-            String safe = error.replaceAll("[<>\\p{Cc}]", "");
-            if (safe.length() > MAX_ERROR_CHARS) {
-                safe = safe.substring(0, MAX_ERROR_CHARS);
-            }
-            block.append(safe).append('\n');
-        });
+        errors.stream().limit(MAX_ERRORS_IN_RETRY).forEach(error -> block.append(clean(error)).append('\n'));
         return block.append("</errors>").toString();
+    }
+
+    /** One parser message, with angle brackets and control characters removed and the length capped. */
+    static String clean(String error) {
+        String safe = error.replaceAll("[<>\\p{Cc}]", "");
+        return safe.length() > MAX_ERROR_CHARS ? safe.substring(0, MAX_ERROR_CHARS) : safe;
     }
 
     /**
