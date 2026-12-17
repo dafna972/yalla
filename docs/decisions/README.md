@@ -37,6 +37,7 @@ One file per decision: the context, what was decided, and what it costs. Records
 | [0031](0031-rejection-notice-to-the-adults.md) | A rejected message gets a fixed notice to the two adults, in its own thread | 8 |
 | [0032](0032-provenance-recorded-on-approval-requests.md) | Every outbox action records its provenance, and the approval metrics split by it | 8 |
 | [0033](0033-decisions-joined-to-llm-calls-by-message.md) | A message's model calls, drops and actions are joined by its channel message ID | 8 |
+| [0034](0034-approval-requests-bound-to-their-own-thread.md) | An approval request is decided only in the thread its own email starts, and the email tells the adults what Yalla did not do | 8 |
 
 Template for a new record:
 

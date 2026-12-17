@@ -110,7 +110,7 @@ class CandidateRouterTest {
     }
 
     private List<String> outboxStatuses() {
-        return jdbc.sql("select status from outbox_action order by id").query(String.class).list();
+        return jdbc.sql("select status from outbox_action where request_for is null order by id").query(String.class).list();
     }
 
     private List<String> drops() {

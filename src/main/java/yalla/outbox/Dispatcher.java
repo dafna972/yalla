@@ -60,7 +60,7 @@ public class Dispatcher {
         }
 
         switch (result) {
-            case SendResult.Sent sent -> store.recordSent(action, sent.providerRef());
+            case SendResult.Sent sent -> store.recordSent(action, sent.providerRef(), sent.threadRef());
             case SendResult.Rejected rejected -> store.recordFailed(action, rejected.reason());
         }
         return true;

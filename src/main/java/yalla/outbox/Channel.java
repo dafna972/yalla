@@ -16,7 +16,16 @@ public interface Channel {
     Lookup lookup(String idempotencyKey);
 
     sealed interface SendResult {
-        record Sent(String providerRef) implements SendResult {
+        /**
+         * The provider accepted the action. {@code threadRef} is the conversation the action landed in, when
+         * the provider has one. An approval request's thread is bound to it (ADR 0034).
+         */
+        record Sent(String providerRef, String threadRef) implements SendResult {
+
+            /** A send with no conversation to bind, such as a calendar event. */
+            public Sent(String providerRef) {
+                this(providerRef, null);
+            }
         }
 
         /** The provider refused, so nothing happened. Final: resending won't help. */

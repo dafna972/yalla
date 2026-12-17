@@ -76,7 +76,7 @@ public class GmailChannel implements Channel {
 
         GmailApi.SentMail sent = api.send(new GmailApi.OutgoingMail(
                 messageIdHeader(idempotencyKey), to, p.path("subject").asString(), p.path("body").asString(), threadId));
-        return new SendResult.Sent(sent.id());
+        return new SendResult.Sent(sent.id(), sent.threadId());
     }
 
     @Override

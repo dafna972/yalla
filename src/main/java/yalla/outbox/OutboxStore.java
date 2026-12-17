@@ -101,16 +101,53 @@ public class OutboxStore {
      * answer is the truth, whether it comes from a slow dispatcher or from a lookup.
      */
     public boolean recordSent(OutboxAction action, String providerRef) {
+        return recordSent(action, providerRef, null);
+    }
+
+    /**
+     * Marks the send done. If the action is an approval request's email (ADR 0034) and the provider
+     * reported a thread, the request's thread is bound to it in the same statement, so an adult's reply
+     * in that thread is the only reply that can decide the request.
+     */
+    public boolean recordSent(OutboxAction action, String providerRef, String threadRef) {
         return jdbc.sql("""
-                        update outbox_action
-                           set status = 'SENT', provider_ref = :ref, dispatching_since = null
-                         where id = :id and dispatch_attempts = :attempt
-                           and status in ('DISPATCHING', 'UNKNOWN')
+                        with sent as (
+                            update outbox_action
+                               set status = 'SENT', provider_ref = :ref, dispatching_since = null
+                             where id = :id and dispatch_attempts = :attempt
+                               and status in ('DISPATCHING', 'UNKNOWN')
+                            returning request_for
+                        ), bound as (
+                            update outbox_action
+                               set thread_id = cast(:thread as text)
+                             where cast(:thread as text) is not null
+                               and status = 'AWAITING_APPROVAL'
+                               and id in (select request_for from sent where request_for is not null)
+                            returning id
+                        )
+                        select count(*) from sent
                         """)
                 .param("ref", providerRef)
+                .param("thread", threadRef)
                 .param("id", action.id())
                 .param("attempt", action.attempt())
-                .update() == 1;
+                .query(Long.class)
+                .single() == 1;
+    }
+
+    /** An email that asks the adults to decide an approval request (ADR 0034). It is sent before the request is bound. */
+    public long addRequestEmail(String channel, String payloadJson, Instant now, long requestFor) {
+        return jdbc.sql("""
+                        insert into outbox_action (channel, payload, approved_at, request_for)
+                        values (:channel, cast(:payload as jsonb), :now, :requestFor)
+                        returning id
+                        """)
+                .param("channel", channel)
+                .param("payload", payloadJson)
+                .param("now", Timestamp.from(now))
+                .param("requestFor", requestFor)
+                .query(Long.class)
+                .single();
     }
 
     /** DISPATCHING to FAILED, when the provider refused. Final. */
